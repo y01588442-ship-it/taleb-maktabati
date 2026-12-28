@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/faculty_theme.dart';
 import '../services/app_store.dart';
+import 'clinical_generators_screen.dart';
+import 'medical_ai_screen.dart';
 
 /// شاشة المراجع الطبية والسريرية الكبرى داخل التطبيق (تعمل بالكامل بدون إنترنت):
 /// 1) الأدوية (513)        2) التحاليل (503)      3) الاختصارات (2,000)
-/// 4) المصطلحات (889)     5) NANDA-I (85)         6) الحالات السريرية (25)
-/// 7) الإجراءات (5)        8) الدرر السريرية (12)
+/// 4) المصطلحات (889)     5) NANDA-I (85)         6) الحالات السريرية التفاعلية (20)
+/// 7) المهارات التمريضية (300)  8) الإجراءات (5)     9) الدرر السريرية (12)
 class MedicalReferenceScreen extends StatefulWidget {
   final AppStore store;
   final int initialTab;
@@ -30,7 +32,10 @@ class _MedicalReferenceScreenState extends State<MedicalReferenceScreen> {
   List<List<dynamic>> _abbrs = [];
   List<List<dynamic>> _glossary = [];
   List<dynamic> _dxData = [];
-  List<dynamic> _patients = [];
+  List<Map<String, dynamic>> _clinicalCases = [];
+  List<Map<String, dynamic>> _skillCats = [];
+  String _skillCat = 'all';
+  final Set<String> _checkedSkills = {};
   List<dynamic> _procedures = [];
   List<dynamic> _pearls = [];
 
@@ -63,7 +68,8 @@ class _MedicalReferenceScreenState extends State<MedicalReferenceScreen> {
         loadJson('abbr.json'),
         loadJson('glossary.json'),
         loadJson('dx_data.json'),
-        loadJson('patients.json'),
+        loadJson('clinical_cases.json'),
+        loadJson('skills.json'),
         loadJson('procedures.json'),
         loadJson('pearls.json'),
       ]);
@@ -76,9 +82,10 @@ class _MedicalReferenceScreenState extends State<MedicalReferenceScreen> {
         _abbrs = (results[4] as List).whereType<List>().toList();
         _glossary = (results[5] as List).whereType<List>().toList();
         _dxData = (results[6] as List);
-        _patients = (results[7] as List);
-        _procedures = (results[8] as List);
-        _pearls = (results[9] as List);
+        _clinicalCases = (results[7] as List).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+        _skillCats = (results[8] as List).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+        _procedures = (results[9] as List);
+        _pearls = (results[10] as List);
         _loading = false;
       });
     } catch (_) {
@@ -90,8 +97,8 @@ class _MedicalReferenceScreenState extends State<MedicalReferenceScreen> {
   Widget build(BuildContext context) {
     final t = FacultyThemeData.forFaculty(widget.store.selectedFaculty, dark: widget.store.darkMode);
     return DefaultTabController(
-      length: 8,
-      initialIndex: widget.initialTab.clamp(0, 7),
+      length: 9,
+      initialIndex: widget.initialTab.clamp(0, 8),
       child: Directionality(
         textDirection: TextDirection.rtl,
         child: Scaffold(
@@ -100,6 +107,18 @@ class _MedicalReferenceScreenState extends State<MedicalReferenceScreen> {
             backgroundColor: t.primaryDark,
             foregroundColor: t.accentLight,
             title: const Text('المراجع الطبية والسريرية الكبرى', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900)),
+            actions: [
+              IconButton(
+                tooltip: 'المساعد الطبي الذكي',
+                icon: const Icon(Icons.psychology_rounded),
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MedicalAiScreen(store: widget.store))),
+              ),
+              IconButton(
+                tooltip: 'المولّدات التفاعلية ومرجع الصيدلة',
+                icon: const Icon(Icons.auto_awesome_rounded),
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ClinicalGeneratorsScreen(store: widget.store))),
+              ),
+            ],
             bottom: TabBar(
               isScrollable: true,
               tabAlignment: TabAlignment.start,
@@ -113,7 +132,8 @@ class _MedicalReferenceScreenState extends State<MedicalReferenceScreen> {
                 Tab(text: 'الاختصارات (${_abbrs.isEmpty ? 2000 : _abbrs.length})'),
                 Tab(text: 'المصطلحات (${_glossary.isEmpty ? 889 : _glossary.length})'),
                 Tab(text: 'NANDA-I (${_dxData.isEmpty ? 85 : _dxData.length})'),
-                Tab(text: 'الحالات (${_patients.isEmpty ? 25 : _patients.length})'),
+                Tab(text: 'الحالات (${_clinicalCases.isEmpty ? 20 : _clinicalCases.length})'),
+                const Tab(text: 'المهارات (300)'),
                 Tab(text: 'الإجراءات (${_procedures.isEmpty ? 5 : _procedures.length})'),
                 Tab(text: 'الدرر (${_pearls.isEmpty ? 12 : _pearls.length})'),
               ],
@@ -156,7 +176,8 @@ class _MedicalReferenceScreenState extends State<MedicalReferenceScreen> {
                           _buildAbbrsTab(t),
                           _buildGlossaryTab(t),
                           _buildGenericListTab(t, _dxData, 'تشخيص NANDA-I'),
-                          _buildGenericListTab(t, _patients, 'حالة سريرية'),
+                          _buildClinicalCasesTab(t),
+                          _buildSkillsTab(t),
                           _buildGenericListTab(t, _procedures, 'إجراء سريري'),
                           _buildGenericListTab(t, _pearls, 'درّة سريرية'),
                         ],
@@ -338,6 +359,256 @@ class _MedicalReferenceScreenState extends State<MedicalReferenceScreen> {
     );
   }
 
+  Widget _buildClinicalCasesTab(FacultyThemeData t) {
+    final filtered = _clinicalCases.where((c) {
+      if (_query.isEmpty) return true;
+      return jsonEncode(c).toLowerCase().contains(_query);
+    }).toList();
+    if (filtered.isEmpty) {
+      return Center(child: Text('لا توجد حالات مطابقة للبحث', style: TextStyle(color: t.muted, fontWeight: FontWeight.w700)));
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 24),
+      itemCount: filtered.length,
+      itemBuilder: (_, i) {
+        final c = filtered[i];
+        final title = (c['title'] ?? 'حالة سريرية').toString();
+        final patient = (c['patient'] ?? '').toString();
+        final vitals = (c['vitals'] ?? '').toString();
+        return InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => _showCaseModal(t, c),
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 9),
+            padding: const EdgeInsets.all(13),
+            decoration: BoxDecoration(
+              color: t.card,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: t.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(color: t.primary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
+                      child: Text('حالة #${i + 1}', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: t.primaryDark)),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(title, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: t.ink))),
+                    Icon(Icons.touch_app_rounded, size: 17, color: t.primary),
+                  ],
+                ),
+                if (patient.isNotEmpty) ...[
+                  const SizedBox(height: 5),
+                  Text(patient, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: t.muted)),
+                ],
+                if (vitals.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(color: t.canvas, borderRadius: BorderRadius.circular(10), border: Border.all(color: t.border)),
+                    child: Text(vitals, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: t.primaryDark)),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _showCaseModal(FacultyThemeData t, Map<String, dynamic> c) {
+    final title = (c['title'] ?? 'حالة سريرية').toString();
+    final patient = (c['patient'] ?? '').toString();
+    final vitals = (c['vitals'] ?? '').toString();
+    final desc = (c['desc'] ?? '').toString();
+    final opts = (c['opts'] is List) ? (c['opts'] as List).map((e) => e.toString()).toList() : <String>[];
+    final ans = (c['ans'] is int) ? (c['ans'] as int) : 0;
+    final why = (c['why'] ?? '').toString();
+    int? picked;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: t.card,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: DraggableScrollableSheet(
+            expand: false,
+            initialChildSize: 0.78,
+            maxChildSize: 0.94,
+            minChildSize: 0.5,
+            builder: (_, scrollCtrl) => SingleChildScrollView(
+              controller: scrollCtrl,
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 28),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(child: Container(width: 44, height: 4, decoration: BoxDecoration(color: t.border, borderRadius: BorderRadius.circular(9)))),
+                  const SizedBox(height: 14),
+                  Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: t.primaryDark)),
+                  if (patient.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(patient, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: t.muted)),
+                  ],
+                  if (vitals.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(color: t.canvas, borderRadius: BorderRadius.circular(12), border: Border.all(color: t.border)),
+                      child: Text('العلامات الحيوية: $vitals', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: t.primaryDark)),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  Text(desc, style: TextStyle(fontSize: 13.5, color: t.ink, height: 1.55, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 14),
+                  Text('ما هو التصرف السريري الأول والأصوب؟', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: t.ink)),
+                  const SizedBox(height: 8),
+                  ...List.generate(opts.length, (idx) {
+                    final isSelected = picked == idx;
+                    final isCorrect = idx == ans;
+                    Color bg = t.canvas;
+                    Color borderCol = t.border;
+                    if (picked != null) {
+                      if (isCorrect) {
+                        bg = const Color(0xFFDCFCE7);
+                        borderCol = const Color(0xFF16A34A);
+                      } else if (isSelected) {
+                        bg = const Color(0xFFFEE2E2);
+                        borderCol = const Color(0xFFDC2626);
+                      }
+                    }
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(13),
+                        onTap: picked == null ? () => setModalState(() => picked = idx) : null,
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+                          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(13), border: Border.all(color: borderCol, width: 1.3)),
+                          child: Row(
+                            children: [
+                              Expanded(child: Text(opts[idx], style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: t.ink))),
+                              if (picked != null && isCorrect) const Icon(Icons.check_circle_rounded, color: Color(0xFF16A34A), size: 19),
+                              if (picked != null && isSelected && !isCorrect) const Icon(Icons.cancel_rounded, color: Color(0xFFDC2626), size: 19),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                  if (picked != null && why.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: picked == ans ? const Color(0xFFECFDF5) : const Color(0xFFFFFBEB),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: picked == ans ? const Color(0xFF10B981) : const Color(0xFFF59E0B)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(picked == ans ? 'إجابة صحيحة! أحسنت 👏' : 'التفسير السريري الصحيح:', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: picked == ans ? const Color(0xFF047857) : const Color(0xFFB45309))),
+                          const SizedBox(height: 4),
+                          Text(why, style: TextStyle(fontSize: 12.5, color: t.ink, height: 1.45)),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('إغلاق الحالة', style: TextStyle(fontWeight: FontWeight.w900)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSkillsTab(FacultyThemeData t) {
+    final cats = _skillCats;
+    final flat = <Map<String, String>>[];
+    for (final cat in cats) {
+      final cid = (cat['id'] ?? '').toString();
+      if (_skillCat != 'all' && cid != _skillCat) continue;
+      final cname = (cat['name'] ?? '').toString();
+      final icon = (cat['icon'] ?? '🩺').toString();
+      final items = (cat['items'] is List) ? (cat['items'] as List) : [];
+      for (final item in items) {
+        final s = item.toString();
+        if (_query.isEmpty || s.toLowerCase().contains(_query) || cname.toLowerCase().contains(_query)) {
+          flat.add({'id': '$cid::$s', 'cat': '$icon $cname', 'text': s});
+        }
+      }
+    }
+    return Column(
+      children: [
+        SizedBox(
+          height: 44,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            children: [
+              _catChip(t, 'الكل (${cats.fold<int>(0, (a, b) => a + ((b['items'] as List?)?.length ?? 0))})', _skillCat == 'all', () => setState(() => _skillCat = 'all')),
+              ...cats.map((c) {
+                final cid = (c['id'] ?? '').toString();
+                final label = '${c['icon'] ?? ''} ${c['name'] ?? ''} (${(c['items'] as List?)?.length ?? 0})';
+                return _catChip(t, label, _skillCat == cid, () => setState(() => _skillCat = cid));
+              }),
+            ],
+          ),
+        ),
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.fromLTRB(12, 6, 12, 24),
+            itemCount: flat.length,
+            itemBuilder: (_, i) {
+              final item = flat[i];
+              final key = item['id']!;
+              final done = _checkedSkills.contains(key);
+              return Container(
+                margin: const EdgeInsets.only(bottom: 7),
+                decoration: BoxDecoration(color: t.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: done ? const Color(0xFF16A34A) : t.border)),
+                child: CheckboxListTile(
+                  dense: true,
+                  value: done,
+                  activeColor: const Color(0xFF16A34A),
+                  title: Text(item['text']!, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: t.ink, decoration: done ? TextDecoration.lineThrough : null)),
+                  subtitle: Text(item['cat']!, style: TextStyle(fontSize: 10.5, color: t.muted)),
+                  onChanged: (v) => setState(() {
+                    if (v == true) {
+                      _checkedSkills.add(key);
+                    } else {
+                      _checkedSkills.remove(key);
+                    }
+                  }),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildGenericListTab(FacultyThemeData t, List<dynamic> items, String fallbackTitle) {
     final filtered = items.where((item) => _query.isEmpty || jsonEncode(item).toLowerCase().contains(_query)).toList();
     return ListView.builder(
@@ -363,25 +634,68 @@ class _MedicalReferenceScreenState extends State<MedicalReferenceScreen> {
         } else {
           title = item.toString();
         }
-        return Container(
-          margin: const EdgeInsets.only(bottom: 8),
-          padding: const EdgeInsets.all(13),
-          decoration: BoxDecoration(color: t.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: t.border)),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: t.ink)),
-              if (details.isNotEmpty) ...[
-                const SizedBox(height: 5),
-                ...details.take(4).map((d) => Padding(
-                      padding: const EdgeInsets.only(bottom: 3),
-                      child: Text(d, style: TextStyle(fontSize: 11.5, color: t.muted, height: 1.4)),
-                    )),
+        return InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: details.isEmpty ? null : () => _showDetailModal(t, title, details),
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.all(13),
+            decoration: BoxDecoration(color: t.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: t.border)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: t.ink)),
+                if (details.isNotEmpty) ...[
+                  const SizedBox(height: 5),
+                  ...details.take(4).map((d) => Padding(
+                        padding: const EdgeInsets.only(bottom: 3),
+                        child: Text(d, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: t.muted, height: 1.4)),
+                      )),
+                  if (details.length > 4)
+                    Text('اضغط لعرض التفاصيل الكاملة...', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: t.primary)),
+                ],
               ],
-            ],
+            ),
           ),
         );
       },
+    );
+  }
+
+  void _showDetailModal(FacultyThemeData t, String title, List<String> details) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: t.card,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.65,
+          maxChildSize: 0.92,
+          builder: (_, scrollCtrl) => SingleChildScrollView(
+            controller: scrollCtrl,
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 28),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(child: Container(width: 44, height: 4, decoration: BoxDecoration(color: t.border, borderRadius: BorderRadius.circular(9)))),
+                const SizedBox(height: 14),
+                Text(title, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900, color: t.primaryDark)),
+                const SizedBox(height: 10),
+                ...details.map((d) => Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.all(11),
+                      decoration: BoxDecoration(color: t.canvas, borderRadius: BorderRadius.circular(12), border: Border.all(color: t.border)),
+                      child: Text(d, style: TextStyle(fontSize: 12.5, color: t.ink, height: 1.5)),
+                    )),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 

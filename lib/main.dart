@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'models/app_models.dart';
 import 'models/faculty_theme.dart';
 import 'screens/auth_screen.dart';
+import 'screens/medical_ai_screen.dart';
 import 'screens/tabs/communities_tab.dart';
 import 'screens/tabs/exams_tab.dart';
 import 'screens/tabs/faculties_tab.dart';
@@ -162,6 +163,11 @@ class _MaktabatiShellState extends State<MaktabatiShell> {
             scrolledUnderElevation: 0,
             title: Text(titles[_tab], style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: t.ink)),
             actions: [
+              IconButton(
+                tooltip: 'المساعد الذكي',
+                icon: Icon(Icons.psychology_rounded, color: t.accent, size: 22),
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MedicalAiScreen(store: widget.store))),
+              ),
               IconButton(
                 tooltip: t.dark ? 'الوضع النهاري' : 'الوضع الليلي',
                 icon: Icon(t.dark ? Icons.light_mode_rounded : Icons.dark_mode_rounded, color: t.accent, size: 21),

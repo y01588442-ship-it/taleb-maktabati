@@ -4,6 +4,7 @@ import '../models/faculty_theme.dart';
 import '../services/app_store.dart';
 import 'branch_tools_screen.dart';
 import 'medical_reference_screen.dart';
+import 'medical_ai_screen.dart';
 
 /// قسم الأدوات العامة: يجمع كل أدوات جميع الأفرع مرتّبة ومصنّفة في مكان واحد أنيق.
 class AllToolsScreen extends StatelessWidget {
@@ -55,6 +56,41 @@ class AllToolsScreen extends StatelessWidget {
                     ),
                   ),
                 ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MedicalAiScreen(store: store))),
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: t.card,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: t.accent, width: 1.4),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(color: t.primaryDark, borderRadius: BorderRadius.circular(13)),
+                      child: Icon(Icons.psychology_rounded, color: t.accentLight, size: 25),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('المساعد الذكي (متاح لجميع الأفرع)', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: t.primaryDark)),
+                          const SizedBox(height: 2),
+                          Text('اسأل أي سؤال دراسي أو طبي — يعمل مجاناً وبدون VPN.', style: TextStyle(fontSize: 11.5, color: t.muted)),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.arrow_back_ios_new_rounded, size: 15, color: t.primary),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 18),

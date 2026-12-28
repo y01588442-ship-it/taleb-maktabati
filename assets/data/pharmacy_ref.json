@@ -1,0 +1,245 @@
+{
+  "cats": [
+    {
+      "id": "abx",
+      "name": "المضادات الحيوية",
+      "icon": "🦠",
+      "color": "#0f766e",
+      "bg": "#f0fdfa",
+      "border": "#99f6e4",
+      "bases": [
+        "Amoxicillin",
+        "Azithromycin",
+        "Ceftriaxone",
+        "Ciprofloxacin",
+        "Clarithromycin",
+        "Doxycycline",
+        "Meropenem",
+        "Metronidazole",
+        "Vancomycin",
+        "Cefixime"
+      ]
+    },
+    {
+      "id": "pain",
+      "name": "مسكنات الألم وخافضات الحرارة",
+      "icon": "⚡",
+      "color": "#b45309",
+      "bg": "#fffbeb",
+      "border": "#fde68a",
+      "bases": [
+        "Paracetamol",
+        "Ibuprofen",
+        "Diclofenac Sodium",
+        "Naproxen",
+        "Ketoprofen",
+        "Meloxicam",
+        "Celecoxib",
+        "Tramadol",
+        "Mefenamic Acid",
+        "Aspirin"
+      ]
+    },
+    {
+      "id": "cardio",
+      "name": "أدوية القلب والضغط",
+      "icon": "❤️",
+      "color": "#be123c",
+      "bg": "#fff1f2",
+      "border": "#fecdd3",
+      "bases": [
+        "Amlodipine",
+        "Bisoprolol",
+        "Losartan",
+        "Enalapril",
+        "Valsartan",
+        "Atenolol",
+        "Furosemide",
+        "Atorvastatin",
+        "Clopidogrel",
+        "Spironolactone"
+      ]
+    },
+    {
+      "id": "endo",
+      "name": "أدوية السكري والغدد",
+      "icon": "🩸",
+      "color": "#4338ca",
+      "bg": "#eef2ff",
+      "border": "#c7d2fe",
+      "bases": [
+        "Metformin",
+        "Glimepiride",
+        "Sitagliptin",
+        "Empagliflozin",
+        "Levothyroxine",
+        "Insulin Glargine",
+        "Gliclazide",
+        "Pioglitazone",
+        "Dapagliflozin",
+        "Carbimazole"
+      ]
+    },
+    {
+      "id": "gi",
+      "name": "أدوية الجهاز الهضمي",
+      "icon": "🫃",
+      "color": "#047857",
+      "bg": "#ecfdf5",
+      "border": "#a7f3d0",
+      "bases": [
+        "Omeprazole",
+        "Pantoprazole",
+        "Esomeprazole",
+        "Domperidone",
+        "Ondansetron",
+        "Loperamide",
+        "Lactulose",
+        "Hyoscine",
+        "Famotidine",
+        "Mebeverine"
+      ]
+    },
+    {
+      "id": "resp",
+      "name": "أدوية الجهاز التنفسي",
+      "icon": "🫁",
+      "color": "#0284c7",
+      "bg": "#f0f9ff",
+      "border": "#bae6fd",
+      "bases": [
+        "Salbutamol",
+        "Montelukast",
+        "Budesonide",
+        "Cetirizine",
+        "Loratadine",
+        "Fexofenadine",
+        "Ambroxol",
+        "Acetylcysteine",
+        "Ipratropium",
+        "Fluticasone"
+      ]
+    },
+    {
+      "id": "cns",
+      "name": "الجهاز العصبي والنفسية",
+      "icon": "🧠",
+      "color": "#7c3aed",
+      "bg": "#f5f3ff",
+      "border": "#ddd6fe",
+      "bases": [
+        "Pregabalin",
+        "Gabapentin",
+        "Sertraline",
+        "Escitalopram",
+        "Fluoxetine",
+        "Carbamazepine",
+        "Levetiracetam",
+        "Amitriptyline",
+        "Valproate",
+        "Betahistine"
+      ]
+    },
+    {
+      "id": "derm",
+      "name": "الجلدية والتجميل الطبي",
+      "icon": "🧴",
+      "color": "#db2777",
+      "bg": "#fdf2f8",
+      "border": "#fbcfe8",
+      "bases": [
+        "Hydrocortisone",
+        "Betamethasone",
+        "Mupirocin",
+        "Fusidic Acid",
+        "Clotrimazole",
+        "Ketoconazole",
+        "Tretinoin",
+        "Adapalene",
+        "Panthenol",
+        "Tacrolimus"
+      ]
+    },
+    {
+      "id": "vit",
+      "name": "الفيتامينات والمكملات",
+      "icon": "🍊",
+      "color": "#d97706",
+      "bg": "#fffbeb",
+      "border": "#fcd34d",
+      "bases": [
+        "Vitamin D3",
+        "Vitamin B12",
+        "Vitamin C",
+        "Folic Acid",
+        "Ferrous Sulfate",
+        "Calcium Carbonate",
+        "Magnesium Glycinate",
+        "Zinc Sulfate",
+        "Omega-3",
+        "Biotin"
+      ]
+    },
+    {
+      "id": "emg",
+      "name": "الطوارئ والترياقات",
+      "icon": "🚨",
+      "color": "#dc2626",
+      "bg": "#fef2f2",
+      "border": "#fecaca",
+      "bases": [
+        "Adrenaline",
+        "Atropine",
+        "Naloxone",
+        "Protamine Sulfate",
+        "Flumazenil",
+        "Hydrocortisone IV",
+        "Diazepam",
+        "Amiodarone",
+        "Adenosine",
+        "Calcium Gluconate"
+      ]
+    }
+  ],
+  "forms": [
+    "أقراص (Tablets)",
+    "كبسولات (Capsules)",
+    "شراب فموي (Syrup)",
+    "أمبولة وريدية (IV Amp)",
+    "أمبولة عضلية (IM Amp)",
+    "كريم موضعي (Cream)",
+    "مرهم (Ointment)",
+    "تحاميل (Suppository)",
+    "قطرة (Drops)",
+    "بخاخ (Spray)"
+  ],
+  "strengths": [
+    "5 mg",
+    "10 mg",
+    "20 mg",
+    "25 mg",
+    "40 mg",
+    "50 mg",
+    "100 mg",
+    "125 mg",
+    "200 mg",
+    "250 mg",
+    "400 mg",
+    "500 mg",
+    "625 mg",
+    "750 mg",
+    "850 mg",
+    "1000 mg",
+    "1 g",
+    "2 g",
+    "0.5%",
+    "1%"
+  ],
+  "specs": [
+    "سريع التحرر (IR)",
+    "مديد التحرر (SR)",
+    "مقاوم للحمض (EC)",
+    "معقّم (Sterile)",
+    "مخصّص للأطفال (Ped)"
+  ]
+}
