@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../models/app_models.dart';
 import '../../services/app_store.dart';
@@ -130,6 +131,60 @@ class _ProfileTabState extends State<ProfileTab> {
                 backgroundColor: AppColors.emeraldDark,
                 child: const Icon(Icons.person_rounded, color: AppColors.goldLight, size: 28),
               ),
+        // بطاقة فتح مكتبتي على اللابتوب أو الآيفون
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.emeraldDark,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.gold.withOpacity(0.5)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Row(
+                children: [
+                  Icon(Icons.laptop_mac_rounded, color: AppColors.goldLight, size: 22),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text('افتح مكتبتي على اللابتوب أو الآيفون', style: TextStyle(color: AppColors.goldLight, fontWeight: FontWeight.w900, fontSize: 13.5)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                AppConst.webAppUrl,
+                style: TextStyle(color: Colors.white70, fontSize: 11.5),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(backgroundColor: AppColors.gold, foregroundColor: AppColors.emeraldDark),
+                      icon: const Icon(Icons.copy_rounded, size: 17),
+                      label: const Text('نسخ الرابط', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+                      onPressed: () {
+                        Clipboard.setData(const ClipboardData(text: AppConst.webAppUrl));
+                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم نسخ رابط الموقع لفتحه على اللابتوب!')));
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(foregroundColor: AppColors.goldLight, side: const BorderSide(color: AppColors.goldLight)),
+                      icon: const Icon(Icons.open_in_new_rounded, size: 17),
+                      label: const Text('فتح بالمتصفح', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+                      onPressed: () => launchUrl(Uri.parse(AppConst.webAppUrl), mode: LaunchMode.externalApplication),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

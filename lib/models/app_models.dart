@@ -25,6 +25,7 @@ class AppConst {
   static const brandName = 'فريق من المختصين';
   static const footerText = 'تصميم وتطوير التطبيق من قبل فريق مختص';
   static const telegramUrl = 'https://t.me/librarynurs';
+  static const webAppUrl = 'https://y01588442-ship-it.github.io/taleb-maktabati/';
   static const telegramHandle = '@librarynurs';
   static const pushWorkerUrl = 'https://maktabati-push.y01588442.workers.dev';
   static const notifChannelId = 'maktabati_alerts';

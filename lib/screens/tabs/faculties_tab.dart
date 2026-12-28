@@ -64,62 +64,71 @@ class _FacultiesTabState extends State<FacultiesTab> {
           else
             ...filteredSubjects.map((s) => _subjectTile(s)),
         ] else ...[
-          // 5 واجهات مصنفة تلقائياً — تعرض اسم الفرع فقط
-          ...FacultyCategory.values.where((c) => (cats[c] ?? []).isNotEmpty).map((cat) {
-            final list = cats[cat]!;
-            return Container(
-              margin: const EdgeInsets.only(bottom: 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(cat.icon, size: 18, color: cat.accent),
-                      const SizedBox(width: 6),
-                      Text(cat.title, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: cat.accent)),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  ...list.map((fac) => Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Material(
-                          color: AppColors.card,
-                          borderRadius: BorderRadius.circular(20),
-                          child: InkWell(
+          // عرض الكليات والمعاهد والأقسام ضمن مجموعات منظمة
+          ...(() {
+            final grouped = <String, List<String>>{};
+            for (final f in widget.store.faculties) {
+              final g = widget.store.facultyGroups[f] ?? 'أقسام أخرى';
+              grouped.putIfAbsent(g, () => []).add(f);
+            }
+            return grouped.entries.map((entry) {
+              final groupTitle = entry.key;
+              final list = entry.value;
+              final firstCat = FacultyCategoryExt.detect(list.first);
+              return Container(
+                margin: const EdgeInsets.only(bottom: 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(firstCat.icon, size: 18, color: firstCat.accent),
+                        const SizedBox(width: 6),
+                        Text(groupTitle, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: firstCat.accent)),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    ...list.map((fac) => Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Material(
+                            color: AppColors.card,
                             borderRadius: BorderRadius.circular(20),
-                            onTap: () => setState(() {
-                              openedFaculty = fac;
-                              expandedYear = null;
-                            }),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(color: AppColors.border),
-                              ),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 40,
-                                    height: 40,
-                                    decoration: BoxDecoration(color: cat.accent.withOpacity(0.12), borderRadius: BorderRadius.circular(14)),
-                                    child: Icon(cat.icon, color: cat.accent, size: 20),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Text(fac, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900, color: AppColors.ink)),
-                                  ),
-                                  const Icon(Icons.chevron_left_rounded, color: AppColors.goldText),
-                                ],
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(20),
+                              onTap: () => setState(() {
+                                openedFaculty = fac;
+                                expandedYear = null;
+                              }),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(color: AppColors.border),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 40,
+                                      height: 40,
+                                      decoration: BoxDecoration(color: firstCat.accent.withOpacity(0.12), borderRadius: BorderRadius.circular(14)),
+                                      child: Icon(firstCat.icon, color: firstCat.accent, size: 20),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Text(fac, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900, color: AppColors.ink)),
+                                    ),
+                                    const Icon(Icons.chevron_left_rounded, color: AppColors.goldText),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      )),
-                ],
-              ),
-            );
-          }),
+                        )),
+                  ],
+                ),
+              );
+            });
+          })(),
         ],
       ],
     );
