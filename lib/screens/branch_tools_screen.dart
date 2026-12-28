@@ -89,23 +89,6 @@ class _BranchToolsScreenState extends State<BranchToolsScreen> {
         },
       ];
     }
-    if (fac.contains('هندس') || fac.contains('معلومات')) {
-      return [
-        {
-          'type': 'mcq',
-          'q': 'ما التعقيد الزمني للبحث الثنائي (Binary Search) في مصفوفة مرتبة؟',
-          'options': ['O(n²)', 'O(log n)', 'O(n)', 'O(n!)'],
-          'correct': 1,
-          'exp': 'البحث الثنائي ينصّف مجال البحث في كل خطوة، لذا يكون التعقيد الزمني O(log n).',
-        },
-        {
-          'type': 'tf',
-          'q': 'البنية البيانية Stack تعمل وفق مبدأ FIFO (أول داخل أول خارج).',
-          'isTrue': false,
-          'exp': 'المكدس Stack يعمل وفق LIFO (آخر داخل أول خارج)، بينما الطابور Queue هو الذي يعمل وفق FIFO.',
-        },
-      ];
-    }
     return [
       {
         'type': 'mcq',

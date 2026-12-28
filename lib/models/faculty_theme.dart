@@ -55,23 +55,6 @@ class FacultyThemeData {
           themeName: 'زمردي طبي ملكي',
           roleGreeting: 'أهلاً بك،',
         );
-      case FacultyCategory.engineering:
-        return FacultyThemeData(
-          category: cat,
-          dark: dark,
-          primaryDark: const Color(0xFF0A1D3B),
-          primary: const Color(0xFF143B6E),
-          soft: dark ? const Color(0xFF142D4E) : const Color(0xFFE6F0FA),
-          accent: const Color(0xFF38BDF8),
-          accentLight: const Color(0xFFBAE6FD),
-          canvas: dark ? const Color(0xFF061121) : const Color(0xFFF4F7FB),
-          card: dark ? const Color(0xFF0E1D34) : const Color(0xFFFFFFFF),
-          border: dark ? const Color(0xFF1E3A5F) : const Color(0xFFD0DCEB),
-          ink: dark ? const Color(0xFFEEF4FB) : const Color(0xFF0F2137),
-          muted: dark ? const Color(0xFF9DB2CA) : const Color(0xFF546A84),
-          themeName: 'أزرق هندسي ملكي',
-          roleGreeting: 'أهلاً بك، مهندسنا',
-        );
       case FacultyCategory.science:
         return FacultyThemeData(
           category: cat,

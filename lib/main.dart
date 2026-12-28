@@ -116,7 +116,7 @@ class _MaktabatiShellState extends State<MaktabatiShell> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('• ثيمات فاخرة تتغيّر تلقائياً حسب فرع الطالب (طبي، هندسي، علمي، إداري، إنساني).', style: TextStyle(fontSize: 12.5, height: 1.5, color: t.ink)),
+            Text('• ثيمات فاخرة تتغيّر تلقائياً حسب فرع الطالب (طبي، علمي، إداري، إنساني).', style: TextStyle(fontSize: 12.5, height: 1.5, color: t.ink)),
             const SizedBox(height: 6),
             Text('• وضع ليلي ملكي ونهاري لؤلؤي قابل للتبديل بضغطة واحدة.', style: TextStyle(fontSize: 12.5, height: 1.5, color: t.ink)),
             const SizedBox(height: 6),

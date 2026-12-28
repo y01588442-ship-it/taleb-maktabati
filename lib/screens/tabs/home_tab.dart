@@ -111,7 +111,7 @@ class HomeTab extends StatelessWidget {
                         children: [
                           Text('الأدوات العامة المصنّفة', style: TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w900)),
                           SizedBox(height: 2),
-                          Text('كل أدوات التمريض والهندسة والدراسة الذكية مرتّبة بمكان واحد', style: TextStyle(color: Colors.white70, fontSize: 11)),
+                          Text('كل أدوات التمريض والعلوم والدراسة الذكية مرتّبة بمكان واحد', style: TextStyle(color: Colors.white70, fontSize: 11)),
                         ],
                       ),
                     ),

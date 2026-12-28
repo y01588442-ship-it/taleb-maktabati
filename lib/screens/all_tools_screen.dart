@@ -13,10 +13,6 @@ class AllToolsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = FacultyThemeData.forFaculty(store.selectedFaculty, dark: store.darkMode);
     final nursingFac = store.faculties.firstWhere((f) => f.contains('تمريض'), orElse: () => 'كلية التمريض');
-    final engFac = store.faculties.firstWhere(
-      (f) => f.contains('هندس') || f.contains('معلومات'),
-      orElse: () => store.selectedFaculty,
-    );
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -132,23 +128,23 @@ class AllToolsScreen extends StatelessWidget {
             ], t),
             const SizedBox(height: 18),
 
-            // 3. أدوات الفروع الهندسية والتقنية
-            _catHeader(t, '3) أدوات الهندسة والتقنية والعلوم', Icons.memory_rounded, const Color(0xFF1D4ED8)),
+            // 3. أدوات الكليات العلمية والأدبية
+            _catHeader(t, '3) أدوات الكليات العلمية والأدبية', Icons.science_rounded, const Color(0xFF4338CA)),
             const SizedBox(height: 8),
             _toolGrid([
               _ToolCardData(
-                title: 'بنك أسئلة تقنية',
+                title: 'بنك أسئلة العلوم',
                 sub: 'مع تفسير سبب صحة الجواب',
                 icon: Icons.code_rounded,
                 color: const Color(0xFF1D4ED8),
-                onTap: () => _openBranch(context, engFac),
+                onTap: () => _openBranch(context, store.selectedFaculty),
               ),
               _ToolCardData(
                 title: 'خطة المذاكرة العملية',
                 sub: 'تنظيم المشاريع والعملي',
                 icon: Icons.view_kanban_rounded,
                 color: const Color(0xFF6D28D9),
-                onTap: () => _openBranch(context, engFac),
+                onTap: () => _openBranch(context, store.selectedFaculty),
               ),
             ], t),
             const SizedBox(height: 18),

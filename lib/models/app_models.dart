@@ -39,15 +39,13 @@ class AppConst {
 }
 
 /// الواجهات الخمس المصنفة تلقائياً حسب نوع الفرع
-enum FacultyCategory { medical, engineering, science, business, humanities }
+enum FacultyCategory { medical, science, business, humanities }
 
 extension FacultyCategoryExt on FacultyCategory {
   String get title {
     switch (this) {
       case FacultyCategory.medical:
         return 'الكليات الطبية والصحية';
-      case FacultyCategory.engineering:
-        return 'الكليات الهندسية والتقنية';
       case FacultyCategory.science:
         return 'الكليات العلمية';
       case FacultyCategory.business:
@@ -61,8 +59,6 @@ extension FacultyCategoryExt on FacultyCategory {
     switch (this) {
       case FacultyCategory.medical:
         return Icons.medical_services_rounded;
-      case FacultyCategory.engineering:
-        return Icons.architecture_rounded;
       case FacultyCategory.science:
         return Icons.science_rounded;
       case FacultyCategory.business:
@@ -76,8 +72,6 @@ extension FacultyCategoryExt on FacultyCategory {
     switch (this) {
       case FacultyCategory.medical:
         return const Color(0xFF0B6E5C);
-      case FacultyCategory.engineering:
-        return const Color(0xFF1E40AF);
       case FacultyCategory.science:
         return const Color(0xFF6D28D9);
       case FacultyCategory.business:
@@ -91,9 +85,6 @@ extension FacultyCategoryExt on FacultyCategory {
     final s = name.toLowerCase();
     if (s.contains('طب') || s.contains('تمريض') || s.contains('صيدل') || s.contains('أسنان') || s.contains('اسنان') || s.contains('صح') || s.contains('مخبر')) {
       return FacultyCategory.medical;
-    }
-    if (s.contains('هندس') || s.contains('معلومات') || s.contains('حاسوب') || s.contains('تقان') || s.contains('برمج') || s.contains('معمار')) {
-      return FacultyCategory.engineering;
     }
     if (s.contains('علوم') || s.contains('فيزياء') || s.contains('كيمياء') || s.contains('رياضيات') || s.contains('بيولوجيا')) {
       return FacultyCategory.science;

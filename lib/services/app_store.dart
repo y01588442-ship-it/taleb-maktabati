@@ -33,7 +33,23 @@ class AppStore extends ChangeNotifier {
   String announcement = 'أهلاً بكم في منصة مكتبتي — تصفّح المواد والمحاضرات والاختبارات المؤقتة بسهولة.';
   String latestVersion = AppConst.appVersion;
   String updateUrl = AppConst.telegramUrl;
-  List<String> faculties = ['كلية التمريض', 'كلية الطب البشري', 'كلية الصيدلة', 'كلية طب الأسنان'];
+  List<String> faculties = [
+    'كلية التمريض',
+    'كلية الطب البشري',
+    'كلية الصيدلة',
+    'كلية طب الأسنان',
+    'المعهد الصحي',
+    'كلية العلوم',
+    'كلية الزراعة',
+    'كلية الطب البيطري',
+    'كلية الاقتصاد',
+    'كلية الحقوق',
+    'كلية الإدارة',
+    'كلية الآداب والعلوم الإنسانية',
+    'كلية التربية',
+    'كلية الشريعة',
+    'كلية الإعلام',
+  ];
   List<SubjectItem> subjects = [];
   List<Map<String, dynamic>> notifications = [];
   List<Map<String, dynamic>> communities = [];
@@ -577,8 +593,6 @@ class AppStore extends ChangeNotifier {
     if (fac.contains('بشري') || fac.contains('طب')) return 'MED';
     if (fac.contains('صيدل')) return 'PHR';
     if (fac.contains('أسنان')) return 'DEN';
-    if (fac.contains('معلومات')) return 'ITE';
-    if (fac.contains('هندس')) return 'ENG';
     if (fac.contains('علوم')) return 'SCI';
     return 'STU';
   }

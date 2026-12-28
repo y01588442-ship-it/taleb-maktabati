@@ -51,7 +51,7 @@ class FacultyHeroCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(28),
         child: Stack(
           children: [
-            // زخرفة خلفية خاصة بكل فرع (نبض طبي / مخطط هندسي / مدارات علمية / بيان إداري / أقواس أدبية)
+            // زخرفة خلفية خاصة بكل فرع (نبض طبي / مدارات علمية / بيان إداري / أقواس أدبية)
             Positioned.fill(
               child: CustomPaint(
                 painter: _MotifPainter(category: theme.category, accent: theme.accentLight),
@@ -220,15 +220,6 @@ class _MotifPainter extends CustomPainter {
       ..color = accent.withOpacity(0.14);
 
     switch (category) {
-      case FacultyCategory.engineering:
-        // شبكة مخطط هندسي ناعمة
-        for (double x = 0; x < size.width; x += 26) {
-          canvas.drawLine(Offset(x, 0), Offset(x, size.height), p);
-        }
-        for (double y = 0; y < size.height; y += 26) {
-          canvas.drawLine(Offset(0, y), Offset(size.width, y), p);
-        }
-        break;
       case FacultyCategory.science:
         // مدارات ذرية ناعمة
         final c = Offset(size.width * 0.20, size.height * 0.55);
