@@ -1,0 +1,272 @@
+import 'package:flutter/material.dart';
+import '../../models/app_models.dart';
+import '../../services/app_store.dart';
+import '../subject_detail_screen.dart';
+
+class FacultiesTab extends StatefulWidget {
+  final AppStore store;
+  const FacultiesTab({super.key, required this.store});
+
+  @override
+  State<FacultiesTab> createState() => _FacultiesTabState();
+}
+
+class _FacultiesTabState extends State<FacultiesTab> {
+  final searchCtrl = TextEditingController();
+  String? openedFaculty;
+  int? expandedYear;
+
+  @override
+  void dispose() {
+    searchCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final q = searchCtrl.text.trim();
+    if (openedFaculty != null && q.isEmpty) {
+      return _buildFacultyYears(openedFaculty!);
+    }
+
+    final filteredSubjects = q.isEmpty
+        ? <SubjectItem>[]
+        : widget.store.subjects.where((s) => s.name.contains(q) || s.faculty.contains(q)).toList();
+
+    final cats = widget.store.categorizedFaculties;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+      children: [
+        TextField(
+          controller: searchCtrl,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            hintText: 'ابحث عن مادة أو كلية...',
+            prefixIcon: const Icon(Icons.search_rounded, color: AppColors.emerald),
+            suffixIcon: q.isNotEmpty
+                ? IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => searchCtrl.clear()))
+                : null,
+            filled: true,
+            fillColor: AppColors.card,
+            contentPadding: const EdgeInsets.symmetric(vertical: 12),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AppColors.border)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AppColors.border)),
+          ),
+        ),
+        const SizedBox(height: 14),
+        if (q.isNotEmpty) ...[
+          Text('نتائج البحث (${filteredSubjects.length})', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: AppColors.ink)),
+          const SizedBox(height: 8),
+          if (filteredSubjects.isEmpty)
+            const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('لا توجد نتائج مطابقة.', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700))))
+          else
+            ...filteredSubjects.map((s) => _subjectTile(s)),
+        ] else ...[
+          // 5 واجهات مصنفة تلقائياً — تعرض اسم الفرع فقط
+          ...FacultyCategory.values.where((c) => (cats[c] ?? []).isNotEmpty).map((cat) {
+            final list = cats[cat]!;
+            return Container(
+              margin: const EdgeInsets.only(bottom: 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(cat.icon, size: 18, color: cat.accent),
+                      const SizedBox(width: 6),
+                      Text(cat.title, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: cat.accent)),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  ...list.map((fac) => Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Material(
+                          color: AppColors.card,
+                          borderRadius: BorderRadius.circular(20),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: () => setState(() {
+                              openedFaculty = fac;
+                              expandedYear = null;
+                            }),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(color: AppColors.border),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 40,
+                                    height: 40,
+                                    decoration: BoxDecoration(color: cat.accent.withOpacity(0.12), borderRadius: BorderRadius.circular(14)),
+                                    child: Icon(cat.icon, color: cat.accent, size: 20),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(fac, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900, color: AppColors.ink)),
+                                  ),
+                                  const Icon(Icons.chevron_left_rounded, color: AppColors.goldText),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      )),
+                ],
+              ),
+            );
+          }),
+        ],
+      ],
+    );
+  }
+
+  /// بطاقات السنوات المتراكبة (rounded-3xl) مع الفصل الأول والفصل الثاني داخل كل سنة
+  Widget _buildFacultyYears(String faculty) {
+    final years = widget.store.yearsForFaculty(faculty);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
+      children: [
+        Row(
+          children: [
+            IconButton.filledTonal(
+              style: IconButton.styleFrom(backgroundColor: AppColors.goldSoft),
+              icon: const Icon(Icons.arrow_forward_rounded, color: AppColors.ink),
+              onPressed: () => setState(() => openedFaculty = null),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(faculty, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900, color: AppColors.ink)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        ...years.map((y) {
+          final isOpen = expandedYear == y;
+          final sem1 = widget.store.subjectsFor(faculty, y, 1);
+          final sem2 = widget.store.subjectsFor(faculty, y, 2);
+          return Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            decoration: BoxDecoration(
+              color: AppColors.card,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: isOpen ? AppColors.emerald : AppColors.border, width: isOpen ? 1.6 : 1),
+              boxShadow: [BoxShadow(color: AppColors.emeraldDark.withOpacity(0.04), blurRadius: 10, offset: const Offset(0, 4))],
+            ),
+            child: Column(
+              children: [
+                InkWell(
+                  borderRadius: BorderRadius.circular(24),
+                  onTap: () => setState(() => expandedYear = isOpen ? null : y),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: isOpen ? AppColors.emeraldDark : AppColors.emeraldSoft,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Text(
+                            '$y',
+                            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: isOpen ? AppColors.goldLight : AppColors.emeraldDark),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('السنة الدراسية $y', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900, color: AppColors.ink)),
+                              Text('${sem1.length + sem2.length} مواد متاحة', style: const TextStyle(fontSize: 11, color: AppColors.muted, fontWeight: FontWeight.w700)),
+                            ],
+                          ),
+                        ),
+                        Icon(isOpen ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded, color: AppColors.goldText),
+                      ],
+                    ),
+                  ),
+                ),
+                if (isOpen) ...[
+                  const Divider(height: 1),
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _semesterHeader('الفصل الأول', sem1.length),
+                        const SizedBox(height: 6),
+                        if (sem1.isEmpty)
+                          const Padding(padding: EdgeInsets.only(bottom: 10), child: Text('لا توجد مواد مضافة في الفصل الأول بعد.', style: TextStyle(fontSize: 11.5, color: AppColors.muted)))
+                        else
+                          ...sem1.map(_subjectTile),
+                        const SizedBox(height: 8),
+                        _semesterHeader('الفصل الثاني', sem2.length),
+                        const SizedBox(height: 6),
+                        if (sem2.isEmpty)
+                          const Text('لا توجد مواد مضافة في الفصل الثاني بعد.', style: TextStyle(fontSize: 11.5, color: AppColors.muted))
+                        else
+                          ...sem2.map(_subjectTile),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
+  Widget _semesterHeader(String title, int count) => Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+            decoration: BoxDecoration(color: AppColors.goldSoft, borderRadius: BorderRadius.circular(99)),
+            child: Text('$title ($count)', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: AppColors.goldText)),
+          ),
+        ],
+      );
+
+  Widget _subjectTile(SubjectItem s) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Material(
+          color: AppColors.ivory,
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => SubjectDetailScreen(store: widget.store, subject: s)),
+            ),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.border)),
+              child: Row(
+                children: [
+                  Text(s.icon, style: const TextStyle(fontSize: 22)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(s.name, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: AppColors.ink)),
+                        Text('${s.faculty} • ${s.lectureCount} محاضرة • ${s.quizCount} سؤال', style: const TextStyle(fontSize: 10.5, color: AppColors.muted)),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_left_rounded, size: 18, color: AppColors.emerald),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+}
