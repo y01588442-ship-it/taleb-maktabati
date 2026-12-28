@@ -131,6 +131,41 @@ class _ProfileTabState extends State<ProfileTab> {
                 backgroundColor: AppColors.emeraldDark,
                 child: const Icon(Icons.person_rounded, color: AppColors.goldLight, size: 28),
               ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(widget.store.studentName, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900, color: AppColors.ink)),
+                    Text('${widget.store.selectedFaculty} • السنة ${widget.store.selectedYear}', style: const TextStyle(fontSize: 11.5, color: AppColors.muted, fontWeight: FontWeight.w700)),
+                    Text('المعرّف: ${widget.store.studentId}${widget.store.studentPhone.isNotEmpty ? ' • ${widget.store.studentPhone}' : ''}', style: const TextStyle(fontSize: 10.5, color: AppColors.emeraldDark, fontWeight: FontWeight.w800)),
+                    if (badges.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 4,
+                        runSpacing: 4,
+                        children: badges
+                            .map((b) => Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                  decoration: BoxDecoration(color: AppColors.goldSoft, borderRadius: BorderRadius.circular(99)),
+                                  child: Text('🏅 $b', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: AppColors.goldText)),
+                                ))
+                            .toList(),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(tooltip: 'تعديل البيانات', icon: const Icon(Icons.edit_rounded, color: AppColors.emerald), onPressed: _editProfileDialog),
+                  IconButton(tooltip: 'تسجيل الخروج', icon: const Icon(Icons.logout_rounded, color: Colors.redAccent, size: 20), onPressed: () => widget.store.logoutStudent()),
+                ],
+              ),
+            ],
+          ),
+        ),
         // بطاقة فتح مكتبتي على اللابتوب أو الآيفون
         const SizedBox(height: 12),
         Container(
@@ -185,41 +220,7 @@ class _ProfileTabState extends State<ProfileTab> {
             ],
           ),
         ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(widget.store.studentName, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900, color: AppColors.ink)),
-                    Text('${widget.store.selectedFaculty} • السنة ${widget.store.selectedYear}', style: const TextStyle(fontSize: 11.5, color: AppColors.muted, fontWeight: FontWeight.w700)),
-                    Text('المعرّف: ${widget.store.studentId}${widget.store.studentPhone.isNotEmpty ? ' • ${widget.store.studentPhone}' : ''}', style: const TextStyle(fontSize: 10.5, color: AppColors.emeraldDark, fontWeight: FontWeight.w800)),
-                    if (badges.isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 4,
-                        runSpacing: 4,
-                        children: badges
-                            .map((b) => Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                  decoration: BoxDecoration(color: AppColors.goldSoft, borderRadius: BorderRadius.circular(99)),
-                                  child: Text('🏅 $b', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: AppColors.goldText)),
-                                ))
-                            .toList(),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(tooltip: 'تعديل البيانات', icon: const Icon(Icons.edit_rounded, color: AppColors.emerald), onPressed: _editProfileDialog),
-                  IconButton(tooltip: 'تسجيل الخروج', icon: const Icon(Icons.logout_rounded, color: Colors.redAccent, size: 20), onPressed: () => widget.store.logoutStudent()),
-                ],
-              ),
-            ],
-          ),
-        ),
+
         const SizedBox(height: 14),
 
         // المخطط الدراسي الذكي
