@@ -110,7 +110,25 @@ service cloud.firestore {
       allow read, create, update, delete: if true;
     }
 
-      match /communities/{communityId} {
+      match /password_reset_requests/{reqId} {
+      allow read, create, update, delete: if true;
+    }
+    match /friend_requests/{pairId} {
+      allow read, create, update, delete: if true;
+    }
+    match /private_chats/{pairId} {
+      allow read, write: if true;
+      match /messages/{msgId} {
+        allow read, write: if true;
+      }
+    }
+    match /private_communities/{communityId} {
+      allow read, write: if true;
+      match /messages/{msgId} {
+        allow read, write: if true;
+      }
+    }
+    match /communities/{communityId} {
       allow read, write: if true;
       match /messages/{msgId} {
         allow read, write: if true;

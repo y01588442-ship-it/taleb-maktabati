@@ -230,12 +230,14 @@ class StudyTask {
   final String title;
   final String dueDate;
   final bool done;
+  final String faculty;
 
   const StudyTask({
     required this.id,
     required this.title,
     this.dueDate = '',
     this.done = false,
+    this.faculty = '',
   });
 
   Map<String, dynamic> toMap() => {
@@ -243,6 +245,7 @@ class StudyTask {
         'title': title,
         'dueDate': dueDate,
         'done': done,
+        'faculty': faculty,
       };
 
   factory StudyTask.fromMap(Map<String, dynamic> m) => StudyTask(
@@ -250,6 +253,7 @@ class StudyTask {
         title: (m['title'] ?? '').toString(),
         dueDate: (m['dueDate'] ?? '').toString(),
         done: m['done'] == true,
+        faculty: (m['faculty'] ?? '').toString(),
       );
 
   StudyTask copyWith({bool? done, String? title}) => StudyTask(
@@ -257,5 +261,70 @@ class StudyTask {
         title: title ?? this.title,
         dueDate: dueDate,
         done: done ?? this.done,
+      );
+}
+
+class TrueFalseItem {
+  final String statement;
+  final bool isTrue;
+  final String explanation;
+  final String topic;
+
+  const TrueFalseItem({
+    required this.statement,
+    required this.isTrue,
+    required this.explanation,
+    this.topic = 'عام',
+  });
+
+  factory TrueFalseItem.fromMap(Map<String, dynamic> m) {
+    final raw = m['isTrue'] ?? m['answer'] ?? m['correct'] ?? true;
+    final val = raw is bool
+        ? raw
+        : (raw.toString().toLowerCase() == 'true' ||
+            raw.toString() == '1' ||
+            raw.toString().contains('صح'));
+    return TrueFalseItem(
+      statement: (m['statement'] ?? m['question'] ?? m['q'] ?? m['text'] ?? '').toString(),
+      isTrue: val,
+      explanation: (m['explanation'] ?? m['reason'] ?? m['exp'] ?? m['note'] ?? '').toString(),
+      topic: (m['topic'] ?? m['unit'] ?? 'عام').toString(),
+    );
+  }
+}
+
+class QaItem {
+  final String question;
+  final String answer;
+  final String explanation;
+
+  const QaItem({
+    required this.question,
+    required this.answer,
+    this.explanation = '',
+  });
+
+  factory QaItem.fromMap(Map<String, dynamic> m) => QaItem(
+        question: (m['question'] ?? m['q'] ?? m['front'] ?? '').toString(),
+        answer: (m['answer'] ?? m['a'] ?? m['back'] ?? '').toString(),
+        explanation: (m['explanation'] ?? m['reason'] ?? m['note'] ?? '').toString(),
+      );
+}
+
+class SummaryItem {
+  final String title;
+  final String content;
+  final String tag;
+
+  const SummaryItem({
+    required this.title,
+    required this.content,
+    this.tag = 'ملخص',
+  });
+
+  factory SummaryItem.fromMap(Map<String, dynamic> m) => SummaryItem(
+        title: (m['title'] ?? m['name'] ?? 'ملخص').toString(),
+        content: (m['content'] ?? m['body'] ?? m['note'] ?? m['summary'] ?? m['text'] ?? '').toString(),
+        tag: (m['tag'] ?? m['type'] ?? 'ملخص').toString(),
       );
 }

@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../models/app_models.dart';
 import '../../models/faculty_theme.dart';
 import '../../services/app_store.dart';
+import '../all_tools_screen.dart';
 import '../../widgets/faculty_hero_card.dart';
 
 class HomeTab extends StatelessWidget {
@@ -73,9 +74,52 @@ class HomeTab extends StatelessWidget {
             children: [
               _quickCard(t, 'الكليات والمواد', '$activeSubjects مادة', Icons.school_rounded, () => onNavigateTab(1)),
               _quickCard(t, 'الاختبار المؤقت', 'تقرير نقاط الضعف', Icons.timer_rounded, () => onNavigateTab(2)),
-              _quickCard(t, 'المجتمعات', 'نقاش ومتصدرين', Icons.groups_rounded, () => onNavigateTab(3)),
+              _quickCard(t, 'المجتمعات الخاصة', 'أنشئ أو انضم بكود', Icons.lock_person_rounded, () => onNavigateTab(3)),
               _quickCard(t, 'المخطط الذكي', 'مهامك والشارات', Icons.event_note_rounded, () => onNavigateTab(4)),
             ],
+          ),
+          const SizedBox(height: 12),
+          // زر الوصول السريع لقسم الأدوات العامة المصنّفة لكل الأفرع
+          Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(20),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => AllToolsScreen(store: store)),
+              ),
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(colors: [t.primaryDark, t.primary]),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: t.accent.withOpacity(0.55)),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(color: t.accent.withOpacity(0.22), borderRadius: BorderRadius.circular(13)),
+                      child: Icon(Icons.apps_rounded, color: t.accentLight, size: 22),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('الأدوات العامة المصنّفة', style: TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w900)),
+                          SizedBox(height: 2),
+                          Text('كل أدوات التمريض والهندسة والدراسة الذكية مرتّبة بمكان واحد', style: TextStyle(color: Colors.white70, fontSize: 11)),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_left_rounded, color: t.accentLight),
+                  ],
+                ),
+              ),
+            ),
           ),
           const SizedBox(height: 16),
 

@@ -137,6 +137,7 @@ class _ProfileTabState extends State<ProfileTab> {
                   children: [
                     Text(widget.store.studentName, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900, color: AppColors.ink)),
                     Text('${widget.store.selectedFaculty} • السنة ${widget.store.selectedYear}', style: const TextStyle(fontSize: 11.5, color: AppColors.muted, fontWeight: FontWeight.w700)),
+                    Text('المعرّف: ${widget.store.studentId}${widget.store.studentPhone.isNotEmpty ? ' • ${widget.store.studentPhone}' : ''}', style: const TextStyle(fontSize: 10.5, color: AppColors.emeraldDark, fontWeight: FontWeight.w800)),
                     if (badges.isNotEmpty) ...[
                       const SizedBox(height: 6),
                       Wrap(
@@ -154,7 +155,13 @@ class _ProfileTabState extends State<ProfileTab> {
                   ],
                 ),
               ),
-              IconButton(icon: const Icon(Icons.edit_rounded, color: AppColors.emerald), onPressed: _editProfileDialog),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(tooltip: 'تعديل البيانات', icon: const Icon(Icons.edit_rounded, color: AppColors.emerald), onPressed: _editProfileDialog),
+                  IconButton(tooltip: 'تسجيل الخروج', icon: const Icon(Icons.logout_rounded, color: Colors.redAccent, size: 20), onPressed: () => widget.store.logoutStudent()),
+                ],
+              ),
             ],
           ),
         ),

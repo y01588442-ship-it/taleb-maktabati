@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -17,6 +18,9 @@ class AppStore extends ChangeNotifier {
 
   // بيانات الطالب المحلية
   String studentName = 'طالب مكتبتي';
+  String studentId = '';
+  String studentPhone = '';
+  bool isLoggedIn = false;
   String selectedFaculty = 'كلية التمريض';
   int selectedYear = 1;
   String activationCode = '';
@@ -33,6 +37,8 @@ class AppStore extends ChangeNotifier {
   List<SubjectItem> subjects = [];
   List<Map<String, dynamic>> notifications = [];
   List<Map<String, dynamic>> communities = [];
+  List<Map<String, dynamic>> privateCommunities = [];
+  Map<String, List<Map<String, dynamic>>> plannerByFaculty = {};
   List<Map<String, dynamic>> leaderboard = [];
 
   // المخطط الذكي وتقرير نقاط الضعف
@@ -50,6 +56,11 @@ class AppStore extends ChangeNotifier {
   Future<void> initLocal() async {
     _prefs = await SharedPreferences.getInstance();
     studentName = _prefs?.getString('mk_name') ?? 'طالب مكتبتي';
+    studentPhone = _prefs?.getString('mk_phone') ?? '';
+    isLoggedIn = _prefs?.getBool('mk_logged_in') ?? false;
+    if (!isLoggedIn && studentName != 'طالب مكتبتي' && studentName.trim().isNotEmpty) {
+      isLoggedIn = true;
+    }
     selectedFaculty = _prefs?.getString('mk_faculty') ?? 'كلية التمريض';
     selectedYear = _prefs?.getInt('mk_year') ?? 1;
     activationCode = _prefs?.getString('mk_code') ?? '';
@@ -66,6 +77,35 @@ class AppStore extends ChangeNotifier {
       deviceId = 'MK-${DateTime.now().millisecondsSinceEpoch}';
       await _prefs?.setString('mk_device_id', deviceId);
     }
+    studentId = _prefs?.getString('mk_student_id') ?? '';
+    if (studentId.isEmpty) {
+      final pfx = _facultyPrefix(selectedFaculty);
+      studentId = '$pfx-${1000 + Random().nextInt(9000)}';
+      await _prefs?.setString('mk_student_id', studentId);
+    }
+
+    // استعادة المجتمعات الخاصة والمخطط الدراسي لكل فرع
+    try {
+      final rawPriv = _prefs?.getString('mk_private_communities');
+      if (rawPriv != null && rawPriv.isNotEmpty) {
+        final decoded = jsonDecode(rawPriv);
+        if (decoded is List) {
+          privateCommunities = decoded.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+        }
+      }
+      final rawPlan = _prefs?.getString('mk_planner_by_faculty');
+      if (rawPlan != null && rawPlan.isNotEmpty) {
+        final decoded = jsonDecode(rawPlan);
+        if (decoded is Map) {
+          plannerByFaculty = decoded.map(
+            (k, v) => MapEntry(
+              k.toString(),
+              v is List ? v.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList() : <Map<String, dynamic>>[],
+            ),
+          );
+        }
+      }
+    } catch (_) {}
 
     // استعادة المهام المحلية
     final rawTasks = _prefs?.getString('mk_tasks');
@@ -289,7 +329,7 @@ class AppStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> addTask(String title) async {
+  Future<void> addTask(String title, {String faculty = ''}) async {
     final t = title.trim();
     if (t.isEmpty) return;
     tasks.insert(
@@ -298,6 +338,7 @@ class AppStore extends ChangeNotifier {
         id: 't_${DateTime.now().millisecondsSinceEpoch}',
         title: t,
         dueDate: _today(),
+        faculty: faculty,
       ),
     );
     await _saveTasks();
@@ -383,6 +424,405 @@ class AppStore extends ChangeNotifier {
     });
   }
 
+  /// بصمة آمنة لكلمة المرور (بدون تخزين كلمة المرور كنص صريح)
+  String _hashPassword(String password, String salt) {
+    final input = utf8.encode('mk_v8:$salt:${password.trim()}');
+    var h1 = 0x811c9dc5;
+    var h2 = 0x9e3779b9;
+    for (final b in input) {
+      h1 ^= b;
+      h1 = (h1 * 0x01000193) & 0xffffffff;
+      h2 = ((h2 << 5) + h2 + b) & 0xffffffff;
+    }
+    return '${h1.toRadixString(16).padLeft(8, '0')}${h2.toRadixString(16).padLeft(8, '0')}';
+  }
+
+  Future<String?> registerStudent({
+    required String name,
+    required String phone,
+    required String password,
+    required String faculty,
+    required int year,
+  }) async {
+    final cleanName = name.trim();
+    final cleanPhone = phone.trim();
+    if (cleanName.split(RegExp(r'\s+')).length < 2) {
+      return 'يرجى كتابة الاسم الثلاثي أو الثنائي النظامي.';
+    }
+    if (cleanPhone.length < 7) {
+      return 'يرجى إدخال رقم هاتف صحيح.';
+    }
+    if (password.trim().length < 6) {
+      return 'كلمة المرور يجب أن تكون 6 أحرف أو أرقام على الأقل.';
+    }
+    final pwdHash = _hashPassword(password, cleanPhone);
+    studentName = cleanName;
+    studentPhone = cleanPhone;
+    selectedFaculty = faculty;
+    selectedYear = year;
+    final pfx = _facultyPrefix(faculty);
+    if (studentId.isEmpty || !studentId.startsWith(pfx)) {
+      studentId = '$pfx-${1000 + Random().nextInt(9000)}';
+    }
+    isLoggedIn = true;
+    await _prefs?.setString('mk_name', studentName);
+    await _prefs?.setString('mk_phone', studentPhone);
+    await _prefs?.setString('mk_faculty', selectedFaculty);
+    await _prefs?.setInt('mk_year', selectedYear);
+    await _prefs?.setString('mk_student_id', studentId);
+    await _prefs?.setString('mk_pwd_hash', pwdHash);
+    await _prefs?.setBool('mk_logged_in', true);
+
+    final db = _db;
+    if (db != null) {
+      try {
+        await db.collection('student_profiles').doc(deviceId).set({
+          'studentId': studentId,
+          'name': studentName,
+          'phone': studentPhone,
+          'faculty': selectedFaculty,
+          'year': selectedYear,
+          'passwordHash': pwdHash,
+          'deviceId': deviceId,
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+      } catch (_) {}
+      await syncPublicProfile();
+    }
+    notifyListeners();
+    return null;
+  }
+
+  Future<String?> loginStudent(String input, String password) async {
+    final q = input.trim();
+    if (q.isEmpty) return 'يرجى إدخال رقم الهاتف أو المعرّف الجامعي.';
+    if (password.trim().length < 6) return 'يرجى إدخال كلمة المرور (6 أحرف على الأقل).';
+    final db = _db;
+    if (db == null) {
+      return 'يلزم الاتصال بالإنترنت لاسترجاع حسابك السابق.';
+    }
+    try {
+      Map<String, dynamic>? found;
+      // 1) البحث بالمعرّف الجامعي في public_profiles
+      final byId = await db.collection('public_profiles').doc(q.toUpperCase()).get();
+      if (byId.exists && byId.data() != null) {
+        found = Map<String, dynamic>.from(byId.data()!);
+      } else {
+        // 2) البحث برقم الهاتف في student_profiles
+        final byPhone = await db.collection('student_profiles').where('phone', isEqualTo: q).limit(1).get();
+        if (byPhone.docs.isNotEmpty) {
+          found = Map<String, dynamic>.from(byPhone.docs.first.data());
+        }
+      }
+      if (found == null) {
+        return 'لم يُعثر على حساب مطابق. يمكنك إنشاء حساب جديد.';
+      }
+      final storedHash = (found['passwordHash'] ?? '').toString();
+      final phoneForSalt = (found['phone'] ?? q).toString();
+      if (storedHash.isNotEmpty) {
+        final enteredHash = _hashPassword(password, phoneForSalt);
+        if (enteredHash != storedHash) {
+          return 'كلمة المرور غير صحيحة. حاول مرة أخرى.';
+        }
+      }
+      studentName = (found['name'] ?? studentName).toString();
+      studentPhone = (found['phone'] ?? studentPhone).toString();
+      selectedFaculty = (found['faculty'] ?? selectedFaculty).toString();
+      selectedYear = int.tryParse((found['year'] ?? selectedYear).toString()) ?? selectedYear;
+      studentId = (found['studentId'] ?? studentId).toString();
+      isLoggedIn = true;
+
+      await _prefs?.setString('mk_name', studentName);
+      await _prefs?.setString('mk_phone', studentPhone);
+      await _prefs?.setString('mk_faculty', selectedFaculty);
+      await _prefs?.setInt('mk_year', selectedYear);
+      await _prefs?.setString('mk_student_id', studentId);
+      await _prefs?.setBool('mk_logged_in', true);
+      notifyListeners();
+      return null;
+    } catch (_) {
+      return 'تعذّر تسجيل الدخول حالياً. تأكد من اتصالك بالإنترنت.';
+    }
+  }
+
+  /// إرسال طلب إعادة تعيين كلمة المرور إلى لوحة الإدارة (مكتبة الطلبة)
+  Future<String> requestPasswordReset(String phoneOrId, {String note = ''}) async {
+    final q = phoneOrId.trim();
+    if (q.isEmpty) return 'يرجى إدخال رقم الهاتف أو المعرّف الجامعي أولاً.';
+    final db = _db;
+    if (db == null) return 'يلزم الاتصال بالإنترنت لإرسال طلب الاستعادة.';
+    try {
+      await db.collection('password_reset_requests').add({
+        'identifier': q,
+        'note': note.trim(),
+        'deviceId': deviceId,
+        'status': 'pending',
+        'date': _today(),
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      return 'تم إرسال طلب إعادة التعيين بنجاح! للتحقق السريع راسل الفريق عبر ${AppConst.telegramHandle}.';
+    } catch (_) {
+      return 'تعذّر إرسال الطلب حالياً. حاول مرة أخرى لاحقاً.';
+    }
+  }
+
+  Future<void> logoutStudent() async {
+    isLoggedIn = false;
+    await _prefs?.setBool('mk_logged_in', false);
+    notifyListeners();
+  }
+
+  String _facultyPrefix(String fac) {
+    if (fac.contains('تمريض')) return 'NUR';
+    if (fac.contains('بشري') || fac.contains('طب')) return 'MED';
+    if (fac.contains('صيدل')) return 'PHR';
+    if (fac.contains('أسنان')) return 'DEN';
+    if (fac.contains('معلومات')) return 'ITE';
+    if (fac.contains('هندس')) return 'ENG';
+    if (fac.contains('علوم')) return 'SCI';
+    return 'STU';
+  }
+
+  /// تسجيل/تحديث البطاقة العامة للطالب (بدون رقم هاتف أو إيميل) للبحث عن الأصدقاء عبر جميع الفروع
+  Future<void> syncPublicProfile() async {
+    final db = _db;
+    if (db == null || studentId.isEmpty) return;
+    try {
+      await db.collection('public_profiles').doc(studentId).set({
+        'studentId': studentId,
+        'name': studentName,
+        'faculty': selectedFaculty,
+        'year': selectedYear,
+        'xp': xp,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (_) {}
+  }
+
+  /// البحث عن صديق بالاسم أو الرقم الجامعي عبر جميع الفروع
+  Future<List<Map<String, dynamic>>> searchStudents(String query) async {
+    final db = _db;
+    final q = query.trim();
+    if (db == null || q.isEmpty) return [];
+    try {
+      final snap = await db.collection('public_profiles').limit(100).get();
+      final ql = q.toLowerCase();
+      return snap.docs
+          .map((d) => Map<String, dynamic>.from(d.data()))
+          .where((m) {
+            final id = (m['studentId'] ?? '').toString();
+            if (id.isEmpty || id == studentId) return false;
+            final name = (m['name'] ?? '').toString().toLowerCase();
+            return name.contains(ql) || id.toLowerCase().contains(ql);
+          })
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  String _pairDocId(String idA, String idB) {
+    final list = [idA, idB]..sort();
+    return '${list[0]}_${list[1]}';
+  }
+
+  /// إرسال طلب صداقة (لا تُفتح الدردشة إلا بعد قبول الطرف الآخر)
+  Future<String> sendFriendRequest(Map<String, dynamic> target) async {
+    final db = _db;
+    final toId = (target['studentId'] ?? '').toString();
+    if (db == null) return 'يلزم الاتصال بالإنترنت لإرسال طلب الصداقة.';
+    if (toId.isEmpty || toId == studentId) return 'لا يمكنك مراسلة نفسك.';
+    await syncPublicProfile();
+    final pairId = _pairDocId(studentId, toId);
+    try {
+      final doc = await db.collection('friend_requests').doc(pairId).get();
+      if (doc.exists) {
+        final status = (doc.data()?['status'] ?? '').toString();
+        if (status == 'accepted') return 'أنتما أصدقاء بالفعل! يمكنك مراسلته مباشرة.';
+        if (status == 'pending') return 'هناك طلب صداقة معلّق بينكما بالفعل.';
+      }
+      await db.collection('friend_requests').doc(pairId).set({
+        'pairId': pairId,
+        'fromId': studentId,
+        'fromName': studentName,
+        'fromFaculty': selectedFaculty,
+        'fromYear': selectedYear,
+        'toId': toId,
+        'toName': (target['name'] ?? 'طالب').toString(),
+        'toFaculty': (target['faculty'] ?? '').toString(),
+        'toYear': target['year'] ?? 1,
+        'participants': [studentId, toId],
+        'status': 'pending',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      return 'تم إرسال طلب الصداقة! عند قبوله ستُفتح الدردشة بينكما.';
+    } catch (_) {
+      return 'تعذّر إرسال الطلب حالياً.';
+    }
+  }
+
+  Future<void> respondToFriendRequest(String pairId, {required bool accept}) async {
+    final db = _db;
+    if (db == null) return;
+    try {
+      if (accept) {
+        await db.collection('friend_requests').doc(pairId).update({
+          'status': 'accepted',
+          'acceptedAt': FieldValue.serverTimestamp(),
+        });
+      } else {
+        await db.collection('friend_requests').doc(pairId).delete();
+      }
+    } catch (_) {}
+  }
+
+  Future<void> sendDirectMessage(String pairId, String text) async {
+    final db = _db;
+    final body = text.trim();
+    if (db == null || body.isEmpty) return;
+    await db.collection('private_chats').doc(pairId).collection('messages').add({
+      'senderId': studentId,
+      'sender': studentName,
+      'faculty': selectedFaculty,
+      'text': body,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  // === المجتمعات الخاصة (بديلاً عن مجتمع الفرع والمجتمع العام) ===
+  Future<String> createPrivateCommunity(String name, String desc) async {
+    final rnd = Random();
+    final code = 'MK-${1000 + rnd.nextInt(9000)}';
+    final id = 'priv_${DateTime.now().millisecondsSinceEpoch}';
+    final data = <String, dynamic>{
+      'id': id,
+      'name': name.trim(),
+      'desc': desc.trim().isEmpty ? 'مجموعة دراسة خاصة بالأصدقاء' : desc.trim(),
+      'inviteCode': code,
+      'ownerName': studentName,
+      'members': [studentName],
+      'createdAt': _today(),
+    };
+    privateCommunities.insert(0, data);
+    await _savePrivateCommunities();
+    final db = _db;
+    if (db != null) {
+      try {
+        await db.collection('private_communities').doc(id).set({
+          ...data,
+          'serverCreatedAt': FieldValue.serverTimestamp(),
+        });
+      } catch (_) {}
+    }
+    notifyListeners();
+    return code;
+  }
+
+  Future<String> joinPrivateCommunityByCode(String rawCode) async {
+    final code = rawCode.trim().toUpperCase();
+    if (code.isEmpty) return 'يرجى إدخال كود الدعوة.';
+    if (privateCommunities.any((g) => (g['inviteCode'] ?? '').toString().toUpperCase() == code)) {
+      return 'أنت منضم بالفعل إلى هذا المجتمع الخاص.';
+    }
+    final db = _db;
+    if (db != null) {
+      try {
+        final q = await db.collection('private_communities').where('inviteCode', isEqualTo: code).limit(1).get();
+        if (q.docs.isNotEmpty) {
+          final doc = q.docs.first;
+          final data = Map<String, dynamic>.from(doc.data());
+          data['id'] = doc.id;
+          final members = (data['members'] is List) ? List<dynamic>.from(data['members'] as List) : <dynamic>[];
+          if (!members.contains(studentName)) {
+            members.add(studentName);
+            data['members'] = members;
+            await doc.reference.update({'members': members});
+          }
+          privateCommunities.insert(0, data);
+          await _savePrivateCommunities();
+          notifyListeners();
+          return 'تم الانضمام إلى "${data['name']}" بنجاح!';
+        }
+      } catch (_) {}
+    }
+    return 'لم يُعثر على مجتمع خاص بهذا الكود. تأكد من الكود أو اتصالك بالإنترنت.';
+  }
+
+  Future<void> leaveOrDeletePrivateCommunity(String id) async {
+    final idx = privateCommunities.indexWhere((g) => g['id'].toString() == id);
+    if (idx == -1) return;
+    final isOwner = privateCommunities[idx]['ownerName'] == studentName;
+    privateCommunities.removeAt(idx);
+    await _savePrivateCommunities();
+    final db = _db;
+    if (db != null) {
+      try {
+        if (isOwner) {
+          await db.collection('private_communities').doc(id).delete();
+        } else {
+          await db.collection('private_communities').doc(id).update({
+            'members': FieldValue.arrayRemove([studentName]),
+          });
+        }
+      } catch (_) {}
+    }
+    notifyListeners();
+  }
+
+  Future<void> sendPrivateMessage(String communityId, String text) async {
+    final db = _db;
+    final body = text.trim();
+    if (db == null || body.isEmpty) return;
+    await db.collection('private_communities').doc(communityId).collection('messages').add({
+      'sender': studentName,
+      'faculty': selectedFaculty,
+      'text': body,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Future<void> _savePrivateCommunities() async {
+    await _prefs?.setString('mk_private_communities', jsonEncode(privateCommunities));
+  }
+
+  // === المخطط الدراسي الذكي لكل فرع ===
+  List<Map<String, dynamic>> plannerFor(String faculty) => plannerByFaculty[faculty] ?? [];
+
+  Future<void> addPlannerItem(String faculty, String day, String title) async {
+    final list = List<Map<String, dynamic>>.from(plannerByFaculty[faculty] ?? []);
+    list.insert(0, {
+      'id': 'p_${DateTime.now().millisecondsSinceEpoch}',
+      'day': day,
+      'title': title.trim(),
+      'done': false,
+    });
+    plannerByFaculty[faculty] = list;
+    await _savePlanner();
+    notifyListeners();
+  }
+
+  Future<void> togglePlannerItem(String faculty, String id) async {
+    final list = List<Map<String, dynamic>>.from(plannerByFaculty[faculty] ?? []);
+    final idx = list.indexWhere((e) => e['id'].toString() == id);
+    if (idx == -1) return;
+    list[idx] = {...list[idx], 'done': list[idx]['done'] != true};
+    plannerByFaculty[faculty] = list;
+    await _savePlanner();
+    notifyListeners();
+  }
+
+  Future<void> deletePlannerItem(String faculty, String id) async {
+    final list = List<Map<String, dynamic>>.from(plannerByFaculty[faculty] ?? []);
+    list.removeWhere((e) => e['id'].toString() == id);
+    plannerByFaculty[faculty] = list;
+    await _savePlanner();
+    notifyListeners();
+  }
+
+  Future<void> _savePlanner() async {
+    await _prefs?.setString('mk_planner_by_faculty', jsonEncode(plannerByFaculty));
+  }
+
   List<SubjectItem> subjectsFor(String faculty, int year, int semester) => subjects
       .where((s) => s.faculty == faculty && s.year == year && s.semester == semester)
       .toList();
@@ -440,36 +880,90 @@ class AppStore extends ChangeNotifier {
       ];
 
   Map<String, dynamic> _fallbackSubjectContent(SubjectItem s) => {
-        'lectures': [
-          {'title': 'محاضرة تمهيدية — ${s.name}', 'url': AppConst.telegramUrl, 'type': 'pdf', 'note': 'ملخص شامل للمراجعة السريعة'},
-          {'title': 'بنك النقاط الذهبية للامتحان', 'url': AppConst.telegramUrl, 'type': 'pdf', 'note': 'أهم الأسئلة المتكررة'},
+        'summaries': [
+          {
+            'title': 'الملخص المركّز — ${s.name}',
+            'tag': 'ملخص شامل',
+            'content':
+                'يغطي هذا الملخص المفاهيم الأساسية في مادة ${s.name} بطريقة منظمة وسهلة الحفظ داخل التطبيق:\n\n'
+                '• التعريفات والمصطلحات المحورية المطلوبة في الامتحان.\n'
+                '• القيم والمعدلات المرجعية الأساسية والتقييم المبدئي.\n'
+                '• أهم الفروقات السريرية والعلمية المتكررة في الدورات.',
+          },
+          {
+            'title': 'النقاط الذهبية للمراجعة السريعة',
+            'tag': 'مراجعة ليلة الامتحان',
+            'content':
+                '• ابدأ دائماً بالتحقق من المبادئ الأساسية قبل الانتقال إلى التفاصيل الفرعية.\n'
+                '• اربط كل مصطلح بتطبيقه العملي لتثبيته في الذاكرة طويلة الأمد.\n'
+                '• راجع أسئلة الصح والخطأ مع سبب كل جواب لتجنب الخدع الامتحانية.',
+          },
+        ],
+        'scientificSummary': [
+          {
+            'title': 'الملخص العلمي المنهجي — ${s.name}',
+            'tag': 'ملخص علمي',
+            'content':
+                'ملخص علمي دقيق مرتّب وفق المراجع المعتمدة:\n\n'
+                '1. الأساس العلمي والمفاهيمي: يشرح الآلية الطبيعية وترابط الأجهزة والأنظمة ضمن ${s.name}.\n'
+                '2. المعايير التشخيصية والتقييم: خطوات الفحص المنهجي وجمع المعطيات الموضوعية والشخصية.\n'
+                '3. التدخلات والممارسة الآمنة: الأولويات التطبيقية ومعايير الجودة وسلامة المتلقي.',
+          },
+        ],
+        'qa': [
+          {
+            'question': 'ما الفرق بين المعطيات الشخصية (Subjective) والموضوعية (Objective)؟',
+            'answer': 'الشخصية هي ما يذكره المريض بنفسه (مثل الألم أو الغثيان)، أما الموضوعية فهي ما يقيسه الفاحص أو يلاحظه مباشرة (مثل الحرارة والنبض وضغط الدم).',
+            'explanation': 'يساعد التمييز بين النوعين في بناء تقييم دقيق ووضع أولويات صحيحة.',
+          },
+          {
+            'question': 'لماذا يُعدّ غسل اليدين الخطوة الأهم في مكافحة العدوى؟',
+            'answer': 'لأنه يقطع سلسلة انتقال الجراثيم المباشرة بين المرضى والعاملين الصحيين بشكل فعّال وسريع.',
+            'explanation': 'معظم حالات العدوى المكتسبة داخل المؤسسات الصحية تنتقل عبر الأيدي الملوثة.',
+          },
         ],
         'questions': [
           {
             'question': 'أي مما يلي يُعدّ من العلامات الحيوية الأساسية الأربع عند تقييم المريض؟',
             'options': ['درجة الحرارة والنبض والتنفس وضغط الدم', 'الطول والوزن فقط', 'فحص الرؤية', 'لون الجلد فقط'],
             'correctIndex': 0,
-            'explanation': 'العلامات الحيوية الأساسية هي الحرارة، النبض، معدل التنفس، وضغط الدم.',
+            'explanation': 'العلامات الحيوية الأساسية تعكس الوظائف الحيوية الفورية للجسم وهي: الحرارة، النبض، التنفس، وضغط الدم.',
             'topic': 'التقييم السريري',
           },
           {
-            'question': 'ما الخطوة الأولى قبل أي إجراء تمريضي أو سريري مباشر مع المريض؟',
+            'question': 'ما الخطوة الأولى قبل أي إجراء سريري أو تمريضي مباشر مع المريض؟',
             'options': ['تعقيم اليدين وتحديد هوية المريض', 'إعطاء الدواء فوراً', 'كتابة التقرير النهائي', 'إطفاء الإضاءة'],
             'correctIndex': 0,
-            'explanation': 'نظافة اليدين والتحقق من هوية المريض أساس سلامة المرضى ومكافحة العدوى.',
+            'explanation': 'نظافة اليدين تمنع انتقال العدوى، وتحديد هوية المريض يضمن تقديم الإجراء للشخص الصحيح.',
             'topic': 'مكافحة العدوى',
           },
           {
             'question': 'المعدل الطبيعي لنبض البالغ في حالة الراحة يتراوح تقريباً بين:',
             'options': ['30 - 50 نبضة/دقيقة', '60 - 100 نبضة/دقيقة', '120 - 160 نبضة/دقيقة', '150 - 190 نبضة/دقيقة'],
             'correctIndex': 1,
-            'explanation': 'المدى الطبيعي للنبض عند البالغ السليم أثناء الراحة هو 60 إلى 100 نبضة في الدقيقة.',
+            'explanation': 'المدى المرجعي الطبيعي لنبض البالغ السليم أثناء الراحة هو 60 إلى 100 نبضة في الدقيقة.',
             'topic': 'العلامات الحيوية',
           },
         ],
-        'flashcards': [
-          {'front': 'ما هو المعدل الطبيعي للتنفس عند البالغ؟', 'back': 'من 12 إلى 20 نفساً في الدقيقة.'},
-          {'front': 'ما الغرض من خطة الرعاية NANDA-I؟', 'back': 'تحديد التشخيص التمريضي بدقة لتوجيه التدخلات وقياس النتائج.'},
+        'trueFalse': [
+          {
+            'statement': 'يُقاس معدل التنفس عند المريض دون إبلاغه مسبقاً حتى لا تتغيّر وتيرة تنفسه لا إرادياً.',
+            'isTrue': true,
+            'explanation': 'عندما يعلم المريض بأن تنفسه يُعدّ، يميل إلى تغيير سرعته وعمقه بشكل لا إرادي مما يعطي قراءة غير دقيقة.',
+            'topic': 'العلامات الحيوية',
+          },
+          {
+            'statement': 'ارتداء القفازات الطبية يغني تماماً عن غسل اليدين أو تعقيمهما قبل الإجراء وبعده.',
+            'isTrue': false,
+            'explanation': 'القفازات لا توفّر حماية كاملة 100%؛ فقد تتعرّض لثقوب دقيقة أو تلوث اليدين أثناء خلعها، لذلك يبقى غسل اليدين إلزامياً.',
+            'topic': 'مكافحة العدوى',
+          },
+          {
+            'statement': 'المعدل الطبيعي لضغط الدم عند البالغ السليم يكون قريباً من 120/80 ملم زئبق.',
+            'isTrue': true,
+            'explanation': 'القراءة المثالية لضغط الدم الانقباضي والانبساطي لدى البالغ السليم أثناء الراحة هي نحو 120/80 ملم زئبق.',
+            'topic': 'العلامات الحيوية',
+          },
         ],
       };
 }

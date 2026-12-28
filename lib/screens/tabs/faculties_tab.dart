@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../models/app_models.dart';
 import '../../services/app_store.dart';
 import '../subject_detail_screen.dart';
+import '../branch_tools_screen.dart';
 
 class FacultiesTab extends StatefulWidget {
   final AppStore store;
@@ -144,6 +145,52 @@ class _FacultiesTabState extends State<FacultiesTab> {
           ],
         ),
         const SizedBox(height: 12),
+        // بطاقة أدوات القسم الحصرية لهذا الفرع
+        Container(
+          margin: const EdgeInsets.only(bottom: 14),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(colors: [AppColors.emeraldDark, AppColors.emerald]),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: AppColors.gold.withOpacity(0.55)),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(22),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => BranchToolsScreen(store: widget.store, faculty: faculty)),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(15),
+              child: Row(
+                children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(color: AppColors.gold.withOpacity(0.22), borderRadius: BorderRadius.circular(14)),
+                    child: const Icon(Icons.handyman_rounded, color: AppColors.goldLight, size: 24),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('أدوات القسم — $faculty', style: const TextStyle(color: AppColors.goldLight, fontSize: 14, fontWeight: FontWeight.w900)),
+                        const SizedBox(height: 2),
+                        Text(
+                          faculty.contains('تمريض')
+                              ? 'المهام، المخطط، سؤال اليوم، المركز الذكي، الشارات، وحاسبات التمريض السريرية'
+                              : 'المهام، المخطط الدراسي، سؤال اليوم مع التفسير، المركز الذكي، والشارات',
+                          style: const TextStyle(color: Colors.white70, fontSize: 11),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_left_rounded, color: AppColors.goldLight),
+                ],
+              ),
+            ),
+          ),
+        ),
         ...years.map((y) {
           final isOpen = expandedYear == y;
           final sem1 = widget.store.subjectsFor(faculty, y, 1);

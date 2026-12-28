@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'models/app_models.dart';
 import 'models/faculty_theme.dart';
+import 'screens/auth_screen.dart';
 import 'screens/tabs/communities_tab.dart';
 import 'screens/tabs/exams_tab.dart';
 import 'screens/tabs/faculties_tab.dart';
@@ -74,7 +75,7 @@ class MaktabatiNativeApp extends StatelessWidget {
               secondary: t.accent,
             ),
           ),
-          home: MaktabatiShell(store: store),
+          home: store.isLoggedIn ? MaktabatiShell(store: store) : AuthScreen(store: store),
         );
       },
     );
