@@ -19,6 +19,7 @@ class AppColors {
 }
 
 class AppConst {
+  static const String footerCredit = 'تصميم وتطوير التطبيق من قبل فريق مختص';
   static const appName = 'مكتبتي';
   static const appVersion = '8.0.0';
   static const brandName = 'فريق من المختصين';
