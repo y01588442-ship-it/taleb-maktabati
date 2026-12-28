@@ -598,6 +598,18 @@ class _BranchToolsScreenState extends State<BranchToolsScreen> {
     return ListView(
       padding: const EdgeInsets.all(14),
       children: [
+        ElevatedButton.icon(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: t.primaryDark,
+            foregroundColor: t.accentLight,
+            padding: const EdgeInsets.symmetric(vertical: 13),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          ),
+          icon: const Icon(Icons.menu_book_rounded),
+          label: const Text('فتح المراجع الطبية (513 دواء • 503 تحاليل • 2000 اختصار • 889 مصطلح)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5)),
+          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MedicalReferenceScreen(store: widget.store))),
+        ),
+        const SizedBox(height: 12),
         _sectionCard(
           t,
           title: 'حاسبة APGAR (كلية التمريض حصراً)',

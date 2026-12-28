@@ -3,6 +3,7 @@ import '../models/app_models.dart';
 import '../models/faculty_theme.dart';
 import '../services/app_store.dart';
 import 'branch_tools_screen.dart';
+import 'medical_reference_screen.dart';
 
 /// قسم الأدوات العامة: يجمع كل أدوات جميع الأفرع مرتّبة ومصنّفة في مكان واحد أنيق.
 class AllToolsScreen extends StatelessWidget {
@@ -96,6 +97,41 @@ class AllToolsScreen extends StatelessWidget {
                 icon: Icons.workspace_premium_rounded,
                 color: const Color(0xFF9D174D),
                 onTap: () => _openBranch(context, store.selectedFaculty),
+              ),
+            ], t),
+            const SizedBox(height: 18),
+
+            // 1.5 المراجع الطبية الكبرى (513 دواء + 503 تحاليل + 2000 اختصار + 889 مصطلح)
+            _catHeader(t, 'المراجع الطبية الكبرى (تعمل بدون إنترنت)', Icons.menu_book_rounded, const Color(0xFF047857)),
+            const SizedBox(height: 8),
+            _toolGrid([
+              _ToolCardData(
+                title: 'الأدوية (513 دواء)',
+                sub: 'مصنّفة ضمن 16 فئة',
+                icon: Icons.medication_rounded,
+                color: const Color(0xFFDC2626),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MedicalReferenceScreen(store: store, initialTab: 0))),
+              ),
+              _ToolCardData(
+                title: 'التحاليل المخبرية (503)',
+                sub: '12 تصنيف مع القيم الطبيعية',
+                icon: Icons.biotech_rounded,
+                color: const Color(0xFF0284C7),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MedicalReferenceScreen(store: store, initialTab: 1))),
+              ),
+              _ToolCardData(
+                title: 'الاختصارات الطبية (2,000)',
+                sub: 'بحث عربي وإنجليزي فوري',
+                icon: Icons.short_text_rounded,
+                color: const Color(0xFF0F766E),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MedicalReferenceScreen(store: store, initialTab: 2))),
+              ),
+              _ToolCardData(
+                title: 'المصطلحات الطبية (889)',
+                sub: 'قاموس عربي / إنجليزي',
+                icon: Icons.translate_rounded,
+                color: const Color(0xFF4338CA),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MedicalReferenceScreen(store: store, initialTab: 3))),
               ),
             ], t),
             const SizedBox(height: 18),
