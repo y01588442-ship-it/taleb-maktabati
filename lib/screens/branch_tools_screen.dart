@@ -1,9 +1,10 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
-import '../../models/app_models.dart';
-import '../../models/faculty_theme.dart';
-import '../../services/app_store.dart';
+import '../models/app_models.dart';
+import '../models/faculty_theme.dart';
+import '../services/app_store.dart';
+import 'medical_reference_screen.dart';
 
 /// شاشة أدوات القسم الحصرية لكل فرع/كلية (بدون أي تداخل بين الفروع)
 /// الأدوات السريرية (APGAR / IV / أدوية الطوارئ) تظهر حصراً داخل كلية التمريض فقط.
