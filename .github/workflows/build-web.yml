@@ -1,0 +1,36 @@
+name: Build & Deploy Maktabati Web (GitHub Pages)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths: [ 'lib/**', 'assets/**', 'pubspec.yaml' ]
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-deploy-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+      - name: Scaffold Web platform if missing
+        run: |
+          if [ ! -d web ]; then
+            flutter create --platforms=web .
+          fi
+      - name: Build Flutter Web (PWA)
+        run: |
+          flutter pub get
+          flutter build web --release --base-href "/taleb-maktabati/"
+          cp -f build/web/index.html build/web/404.html
+      - name: Deploy to GitHub Pages (gh-pages)
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./build/web
+          publish_branch: gh-pages
+          force_orphan: true
