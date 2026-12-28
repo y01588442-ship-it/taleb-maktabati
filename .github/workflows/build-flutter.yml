@@ -1,0 +1,178 @@
+name: Build Maktabati Flutter APK and AAB
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+      - name: Generate Android wrapper
+        run: |
+          flutter create --org com.yahyanashab --project-name nursingstudents --platforms=android .
+          flutter pub get
+      - name: Apply App ID, Icon, API 36, Version (>270), FLAG_SECURE, Desugaring & Keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          RUN_NUM: ${{ github.run_number }}
+        run: |
+          if [ -f "assets/icon.png" ]; then
+            rm -rf android/app/src/main/res/mipmap-anydpi-v26
+            for dir in android/app/src/main/res/mipmap-*; do
+              base=$(basename "$dir")
+              if [ -f "assets/launcher_icons/$base/ic_launcher.png" ]; then
+                cp -f "assets/launcher_icons/$base/ic_launcher.png" "$dir/ic_launcher.png"
+                cp -f "assets/launcher_icons/$base/ic_launcher_round.png" "$dir/ic_launcher_round.png"
+              else
+                cp -f assets/icon.png "$dir/ic_launcher.png"
+                cp -f assets/icon.png "$dir/ic_launcher_round.png"
+              fi
+            done
+          fi
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > android/app/release.keystore
+          fi
+          if [ -f "google-services.json" ]; then
+            cp -f google-services.json android/app/google-services.json
+          fi
+          python3 - << 'PY'
+          import glob, os, re
+          app_id = "com.yahyanashab.nursingstudents"
+          rn = int(os.environ.get("RUN_NUM", "1").strip() or "1")
+          ver_code = 270 + rn
+          ver_name = f"1.0.{ver_code}"
+          has_ks = bool(os.environ.get("KEYSTORE_BASE64", "").strip())
+
+          for kt in glob.glob("android/app/src/main/kotlin/**/MainActivity.kt", recursive=True):
+              m = re.search(r'(package\s+[\w.]+)', open(kt, encoding="utf-8").read())
+              pkg = m.group(1) if m else f"package {app_id}"
+              kt_src = "\n".join([
+                  pkg, "",
+                  "import android.os.Bundle",
+                  "import android.view.WindowManager",
+                  "import io.flutter.embedding.android.FlutterActivity", "",
+                  "class MainActivity : FlutterActivity() {",
+                  "    override fun onCreate(savedInstanceState: Bundle?) {",
+                  "        super.onCreate(savedInstanceState)",
+                  "        try {",
+                  "            window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)",
+                  "        } catch (_: Throwable) {}",
+                  "    }",
+                  "}", ""
+              ])
+              open(kt, "w", encoding="utf-8").write(kt_src)
+
+          sg_groovy = "android/settings.gradle"
+          if os.path.exists(sg_groovy):
+              sgt = open(sg_groovy, encoding="utf-8").read()
+              if "com.google.gms.google-services" not in sgt and "plugins {" in sgt:
+                  sgt = sgt.replace("plugins {", 'plugins {\n    id "com.google.gms.google-services" version "4.4.2" apply false', 1)
+                  open(sg_groovy, "w", encoding="utf-8").write(sgt)
+
+          sg_kts = "android/settings.gradle.kts"
+          if os.path.exists(sg_kts):
+              sgt = open(sg_kts, encoding="utf-8").read()
+              if "com.google.gms.google-services" not in sgt and "plugins {" in sgt:
+                  sgt = sgt.replace("plugins {", 'plugins {\n    id("com.google.gms.google-services") version "4.4.2" apply false', 1)
+                  open(sg_kts, "w", encoding="utf-8").write(sgt)
+
+          g_groovy = "android/app/build.gradle"
+          if os.path.exists(g_groovy):
+              t = open(g_groovy, encoding="utf-8").read()
+              if os.path.exists("android/app/google-services.json") and "com.google.gms.google-services" not in t:
+                  if "plugins {" in t:
+                      t = t.replace("plugins {", 'plugins {\n    id "com.google.gms.google-services"', 1)
+                  else:
+                      t = 'apply plugin: "com.google.gms.google-services"\n' + t
+              t = re.sub(r'applicationId\s+["\x27][^"\x27]+["\x27]', f'applicationId "{app_id}"', t, count=1)
+              t = re.sub(r'namespace\s+["\x27][^"\x27]+["\x27]', f'namespace "{app_id}"', t, count=1)
+              t = re.sub(r'compileSdk\s*=?\s*\S+', 'compileSdk = 36', t, count=1)
+              t = re.sub(r'targetSdk\s*=?\s*\S+', 'targetSdk = 36', t, count=1)
+              t = re.sub(r'minSdk\s*=?\s*\S+', 'minSdk = 23', t, count=1)
+              t = re.sub(r'versionCode\s*=?\s*\d+', f'versionCode = {ver_code}', t, count=1)
+              t = re.sub(r'versionName\s*=?\s*"[^"]*"', f'versionName = "{ver_name}"', t, count=1)
+              if "coreLibraryDesugaringEnabled" not in t and "compileOptions {" in t:
+                  t = t.replace("compileOptions {", "compileOptions {\n        coreLibraryDesugaringEnabled true", 1)
+              if "desugar_jdk_libs" not in t:
+                  if "dependencies {" in t:
+                      t = t.replace("dependencies {", "dependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'", 1)
+                  else:
+                      t += "\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\n}\n"
+              if has_ks and "signingConfigs {" not in t:
+                  sig = '    signingConfigs {\n        release {\n            storeFile file("release.keystore")\n            storePassword System.getenv("KEYSTORE_PASSWORD")\n            keyAlias System.getenv("KEY_ALIAS")\n            keyPassword System.getenv("KEY_PASSWORD")\n        }\n    }\n'
+                  t = t.replace("buildTypes {", sig + "\n    buildTypes {", 1)
+                  t = re.sub(r'(release\s*\{[^}]*?)signingConfig\s+\S+', r'\1signingConfig signingConfigs.release', t, count=1)
+              open(g_groovy, "w", encoding="utf-8").write(t)
+
+          g_kts = "android/app/build.gradle.kts"
+          if os.path.exists(g_kts):
+              t = open(g_kts, encoding="utf-8").read()
+              if os.path.exists("android/app/google-services.json") and "com.google.gms.google-services" not in t:
+                  t = t.replace("plugins {", 'plugins {\n    id("com.google.gms.google-services")', 1)
+              t = re.sub(r'applicationId\s*=\s*"[^"]+"', f'applicationId = "{app_id}"', t, count=1)
+              t = re.sub(r'namespace\s*=\s*"[^"]+"', f'namespace = "{app_id}"', t, count=1)
+              t = re.sub(r'compileSdk\s*=\s*\S+', 'compileSdk = 36', t, count=1)
+              t = re.sub(r'targetSdk\s*=\s*\S+', 'targetSdk = 36', t, count=1)
+              t = re.sub(r'minSdk\s*=\s*\S+', 'minSdk = 23', t, count=1)
+              t = re.sub(r'versionCode\s*=\s*\d+', f'versionCode = {ver_code}', t, count=1)
+              t = re.sub(r'versionName\s*=\s*"[^"]*"', f'versionName = "{ver_name}"', t, count=1)
+              if "isCoreLibraryDesugaringEnabled" not in t and "compileOptions {" in t:
+                  t = t.replace("compileOptions {", "compileOptions {\n        isCoreLibraryDesugaringEnabled = true", 1)
+              if "desugar_jdk_libs" not in t:
+                  if "dependencies {" in t:
+                      t = t.replace("dependencies {", 'dependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")', 1)
+                  else:
+                      t += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
+              if has_ks and "signingConfigs {" not in t:
+                  sig = '    signingConfigs {\n        create("release") {\n            storeFile = file("release.keystore")\n            storePassword = System.getenv("KEYSTORE_PASSWORD")\n            keyAlias = System.getenv("KEY_ALIAS")\n            keyPassword = System.getenv("KEY_PASSWORD")\n        }\n    }\n'
+                  t = t.replace("buildTypes {", sig + "\n    buildTypes {", 1)
+                  t = re.sub(r'(signingConfig\s*=\s*)signingConfigs\.getByName\("debug"\)', r'\1signingConfigs.getByName("release")', t, count=1)
+              open(g_kts, "w", encoding="utf-8").write(t)
+
+          mf = "android/app/src/main/AndroidManifest.xml"
+          if os.path.exists(mf):
+              mt = open(mf, encoding="utf-8").read()
+              mt = re.sub(r'android:label="[^"]*"', 'android:label="مكتبتي"', mt)
+              for perm in ["INTERNET", "POST_NOTIFICATIONS", "VIBRATE"]:
+                  if perm not in mt:
+                      mt = mt.replace("<application", f'<uses-permission android:name="android.permission.{perm}"/>\n    <application', 1)
+              if "default_notification_channel_id" not in mt:
+                  mt = mt.replace(
+                      "</application>",
+                      '    <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="maktabati_alerts" />\n    </application>',
+                      1,
+                  )
+              open(mf, "w", encoding="utf-8").write(mt)
+          print(f"Configured {app_id} | versionCode={ver_code} | versionName={ver_name}")
+          PY
+      - name: Build APK & Play Store AAB
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          mkdir -p out_pkg
+          flutter build apk --release
+          flutter build appbundle --release
+          cp build/app/outputs/flutter-apk/app-release.apk out_pkg/maktabati-flutter.apk
+          cp build/app/outputs/bundle/release/app-release.aab out_pkg/maktabati-flutter.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maktabati-flutter-apk
+          path: out_pkg/maktabati-flutter.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maktabati-flutter-aab
+          path: out_pkg/maktabati-flutter.aab
