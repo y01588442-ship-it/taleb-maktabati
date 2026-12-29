@@ -5,6 +5,7 @@ import '../models/app_models.dart';
 import '../models/faculty_theme.dart';
 import '../services/app_store.dart';
 import 'medical_reference_screen.dart';
+import 'branch_calculators_widget.dart';
 
 /// شاشة أدوات القسم الحصرية لكل فرع/كلية (بدون أي تداخل بين الفروع)
 /// الأدوات السريرية (APGAR / IV / أدوية الطوارئ) تظهر حصراً داخل كلية التمريض فقط.
@@ -142,7 +143,7 @@ class _BranchToolsScreenState extends State<BranchToolsScreen> {
       const Tab(text: 'سؤال اليوم'),
       const Tab(text: 'المركز الذكي'),
       const Tab(text: 'الشارات'),
-      if (_isNursing) const Tab(text: 'سريريات التمريض'),
+      if (_isNursing) const Tab(text: 'سريريات التمريض') else const Tab(text: 'أداة الفرع الخاصة'),
     ];
 
     return DefaultTabController(
@@ -179,7 +180,7 @@ class _BranchToolsScreenState extends State<BranchToolsScreen> {
                 _buildDailyQuestion(t),
                 _buildSmartCenter(t),
                 _buildBranchBadges(t),
-                if (_isNursing) _buildNursingClinicalTools(t),
+                if (_isNursing) _buildNursingClinicalTools(t) else BranchCalculatorsWidget(faculty: widget.faculty, store: widget.store),
               ],
             ),
           ),
@@ -703,11 +704,11 @@ class _BranchToolsScreenState extends State<BranchToolsScreen> {
           title: 'مرجع أدوية الطوارئ السريعة',
           icon: Icons.medical_services_rounded,
           child: Column(
-            children: const [
-              _MedRefRow(name: 'Adrenaline (Epinephrine)', note: '1 mg IV كل 3–5 دقائق في توقف القلب (للمرجعية الأكاديمية فقط).'),
-              _MedRefRow(name: 'Atropine', note: '1 mg IV كل 3–5 دقائق في بطء القلب العرضي (الحد الأقصى 3 mg).'),
-              _MedRefRow(name: 'Amiodarone', note: '300 mg IV دفعة أولى في الرجفان البطيني المقاوم.'),
-              _MedRefRow(name: 'Naloxone', note: 'ترياق الجرعات الزائدة من الأفيونات تحت إشراف طبي.'),
+            children: [
+              const _MedRefRow(name: 'Adrenaline (Epinephrine)', note: '1 mg IV كل 3–5 دقائق في توقف القلب (للمرجعية الأكاديمية فقط).'),
+              const _MedRefRow(name: 'Atropine', note: '1 mg IV كل 3–5 دقائق في بطء القلب العرضي (الحد الأقصى 3 mg).'),
+              const _MedRefRow(name: 'Amiodarone', note: '300 mg IV دفعة أولى في الرجفان البطيني المقاوم.'),
+              const _MedRefRow(name: 'Naloxone', note: 'ترياق الجرعات الزائدة من الأفيونات تحت إشراف طبي.'),
             ],
           ),
         ),

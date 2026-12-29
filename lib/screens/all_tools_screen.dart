@@ -5,6 +5,7 @@ import '../services/app_store.dart';
 import 'branch_tools_screen.dart';
 import 'medical_reference_screen.dart';
 import 'medical_ai_screen.dart';
+import 'anatomical_atlas_screen.dart';
 
 /// قسم الأدوات العامة: يجمع كل أدوات جميع الأفرع مرتّبة ومصنّفة في مكان واحد أنيق.
 class AllToolsScreen extends StatelessWidget {
@@ -170,6 +171,42 @@ class AllToolsScreen extends StatelessWidget {
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MedicalReferenceScreen(store: store, initialTab: 3))),
               ),
             ], t),
+            const SizedBox(height: 12),
+            // بطاقة الأطلس والرسوم التشريحية (9 أجهزة + توسعة سحابية حتى 300+ لوحة)
+            InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AnatomicalAtlasScreen(store: store))),
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: t.card,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xFF0D9488), width: 1.4),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(color: const Color(0xFF0D9488).withOpacity(0.14), borderRadius: BorderRadius.circular(13)),
+                      child: const Icon(Icons.layers_rounded, color: Color(0xFF0D9488), size: 25),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('الأطلس والرسوم التشريحية (9 أجهزة)', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: t.ink)),
+                          const SizedBox(height: 2),
+                          Text('لوحات تشريحية موثّقة بمسميات عربية/إنجليزية وقابلة للتوسعة سحابياً.', style: TextStyle(fontSize: 11.2, color: t.muted)),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.arrow_back_ios_new_rounded, size: 15, color: Color(0xFF0D9488)),
+                  ],
+                ),
+              ),
+            ),
             const SizedBox(height: 18),
 
             // 2. أدوات كلية التمريض والعلوم الطبية
@@ -191,11 +228,11 @@ class AllToolsScreen extends StatelessWidget {
                 onTap: () => _openBranch(context, nursingFac),
               ),
               _ToolCardData(
-                title: 'أدوية الطوارئ',
-                sub: 'مرجع سريع ومرتّب',
+                title: 'أدوية الطوارئ (513 دواء)',
+                sub: '16 فئة مع الجرعات والتنبيهات',
                 icon: Icons.medication_rounded,
                 color: const Color(0xFFDC2626),
-                onTap: () => _openBranch(context, nursingFac),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MedicalReferenceScreen(store: store, initialTab: 0))),
               ),
             ], t),
             const SizedBox(height: 18),
