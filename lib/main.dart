@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -99,6 +100,113 @@ class MaktabatiShell extends StatefulWidget {
 
 class _MaktabatiShellState extends State<MaktabatiShell> {
   int _tab = 0;
+  bool _updateDialogShown = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _autoCheckModals());
+    widget.store.addListener(_onStoreChanged);
+  }
+
+  @override
+  void dispose() {
+    widget.store.removeListener(_onStoreChanged);
+    super.dispose();
+  }
+
+  void _onStoreChanged() {
+    if (!mounted || _updateDialogShown) return;
+    if (_isNewerVersion(widget.store.latestVersion, AppConst.appVersion)) {
+      _updateDialogShown = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showUpdateAvailable(widget.store.activeTheme);
+      });
+    }
+  }
+
+  bool _isNewerVersion(String remote, String local) {
+    List<int> parse(String v) => v
+        .replaceAll(RegExp(r'[^0-9.]'), '')
+        .split('.')
+        .where((e) => e.isNotEmpty)
+        .map((e) => int.tryParse(e) ?? 0)
+        .toList();
+    final r = parse(remote);
+    final l = parse(local);
+    final len = r.length > l.length ? r.length : l.length;
+    for (var i = 0; i < len; i++) {
+      final rv = i < r.length ? r[i] : 0;
+      final lv = i < l.length ? l[i] : 0;
+      if (rv != lv) return rv > lv;
+    }
+    return false;
+  }
+
+  Future<void> _autoCheckModals() async {
+    if (!mounted) return;
+    if (_isNewerVersion(widget.store.latestVersion, AppConst.appVersion)) {
+      _updateDialogShown = true;
+      _showUpdateAvailable(widget.store.activeTheme);
+      return;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    const key = 'seen_changelog_v${AppConst.appVersion}';
+    if (prefs.getBool(key) != true && mounted) {
+      await prefs.setBool(key, true);
+      _showWhatsNew(widget.store.activeTheme);
+    }
+  }
+
+  Future<void> _openExternalUrl(String rawUrl) async {
+    final uri = Uri.tryParse(rawUrl.trim());
+    if (uri == null) return;
+    try {
+      final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!ok) await launchUrl(uri, mode: LaunchMode.platformDefault);
+    } catch (_) {
+      try {
+        await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
+      } catch (_) {}
+    }
+  }
+
+  void _showUpdateAvailable(FacultyThemeData t) {
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: t.card,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Row(
+          children: [
+            Icon(Icons.system_update_rounded, color: t.accent),
+            const SizedBox(width: 8),
+            Text('يتوفر تحديث جديد', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: t.ink)),
+          ],
+        ),
+        content: Text(
+          'تم إصدار نسخة أحدث (v${widget.store.latestVersion}) من تطبيق مكتبتي بميزات وتحسينات جديدة. نسختك الحالية: v${AppConst.appVersion}.',
+          style: TextStyle(fontSize: 13, height: 1.5, color: t.ink),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text('لاحقاً', style: TextStyle(color: t.muted, fontWeight: FontWeight.w800)),
+          ),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(backgroundColor: t.primaryDark, foregroundColor: t.accentLight),
+            icon: const Icon(Icons.download_rounded, size: 18),
+            label: const Text('تحديث الآن', style: TextStyle(fontWeight: FontWeight.w900)),
+            onPressed: () {
+              Navigator.pop(ctx);
+              _openExternalUrl(widget.store.updateUrl);
+            },
+          ),
+        ],
+      ),
+    );
+  }
 
   void _showWhatsNew(FacultyThemeData t) {
     showDialog(
@@ -123,16 +231,16 @@ class _MaktabatiShellState extends State<MaktabatiShell> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('• ثيمات فاخرة تتغيّر تلقائياً حسب فرع الطالب (طبي، علمي، إداري، إنساني).', style: TextStyle(fontSize: 12.5, height: 1.5, color: t.ink)),
+            Text('• قسم جديد: الأطلس والرسوم التشريحية (9 أجهزة جسمية) بمسميات عربية وإنجليزية وتكبير حتى 4×.', style: TextStyle(fontSize: 12.5, height: 1.5, color: t.ink)),
             const SizedBox(height: 6),
-            Text('• وضع ليلي ملكي ونهاري لؤلؤي قابل للتبديل بضغطة واحدة.', style: TextStyle(fontSize: 12.5, height: 1.5, color: t.ink)),
+            Text('• استعادة كافة أدوات الفروع التفاعلية مع المخطط السني الكامل لكلية طب الأسنان.', style: TextStyle(fontSize: 12.5, height: 1.5, color: t.ink)),
             const SizedBox(height: 6),
-            Text('• شريط تنقّل عائم وحلقة إنجاز مضيئة مبنية بـ Flutter أصلية 100%.', style: TextStyle(fontSize: 12.5, height: 1.5, color: t.ink)),
+            Text('• إصلاح زر أدوية الطوارئ (513 دواء) وإصلاح عرض الروابط وتفعيل الأكواد.', style: TextStyle(fontSize: 12.5, height: 1.5, color: t.ink)),
           ],
         ),
         actions: [
           TextButton(
-            onPressed: () => launchUrl(Uri.parse(AppConst.telegramUrl), mode: LaunchMode.externalApplication),
+            onPressed: () => _openExternalUrl(AppConst.telegramUrl),
             child: Text('القناة الرسمية', style: TextStyle(color: t.primary, fontWeight: FontWeight.w800)),
           ),
           ElevatedButton(

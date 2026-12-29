@@ -220,12 +220,22 @@ class _AnatomicalAtlasScreenState extends State<AnatomicalAtlasScreen> {
   Future<void> _openUrl(String rawUrl) async {
     final uri = Uri.tryParse(rawUrl.trim());
     if (uri == null) return;
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } else if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذّر فتح الرابط الخارجي على هذا الجهاز.')),
-      );
+    try {
+      final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (ok) return;
+    } catch (_) {}
+    try {
+      final ok = await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
+      if (ok) return;
+    } catch (_) {}
+    try {
+      await launchUrl(uri, mode: LaunchMode.platformDefault);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذّر فتح الرابط الخارجي — تأكد من وجود متصفح واتصال بالإنترنت.')),
+        );
+      }
     }
   }
 
@@ -536,12 +546,22 @@ class _AnatomyPlateDetailScreen extends StatelessWidget {
   Future<void> _openUrl(BuildContext context, String rawUrl) async {
     final uri = Uri.tryParse(rawUrl.trim());
     if (uri == null) return;
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } else if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذّر فتح الرابط الخارجي.')),
-      );
+    try {
+      final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (ok) return;
+    } catch (_) {}
+    try {
+      final ok = await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
+      if (ok) return;
+    } catch (_) {}
+    try {
+      await launchUrl(uri, mode: LaunchMode.platformDefault);
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذّر فتح الرابط الخارجي — تأكد من وجود متصفح واتصال بالإنترنت.')),
+        );
+      }
     }
   }
 
@@ -582,6 +602,7 @@ class _AnatomyPlateDetailScreen extends StatelessWidget {
                         maxScale: 4.0,
                         child: Image.network(
                           plate.imageUrl,
+                          headers: const {'User-Agent': 'MaktabatiApp/8.1.0 (https://t.me/librarynurs)'},
                           fit: BoxFit.contain,
                           loadingBuilder: (ctx, child, prog) {
                             if (prog == null) return child;
@@ -835,6 +856,7 @@ const List<AnatomyPlate> _builtInPlates = [
     clinicalNote: 'يبلغ عدد عظام الإنسان البالغ 206 عظمة: 80 عظمة في الهيكل المحوري و126 في الهيكل الطرفي.',
     sourceLabel: 'Wikimedia Commons',
     sourceUrl: 'https://commons.wikimedia.org/wiki/File:Human_skeleton_front_en.svg',
+    imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Human_skeleton_front_en.svg?width=960',
     labels: [
       AnatomyLabel(ar: 'الجمجمة', en: 'Skull', note: 'تحمي الدماغ وتتكوّن من عظام القحف والوجه.'),
       AnatomyLabel(ar: 'الترقوة', en: 'Clavicle', note: 'تربط عظم القص بلوح الكتف وهي أكثر العظام عرضة للكسر.'),
@@ -857,6 +879,7 @@ const List<AnatomyPlate> _builtInPlates = [
     clinicalNote: 'يتكوّن العمود الفقري من 33 فقرة: 7 رقبية، 12 صدرية، 5 قطنية، 5 عجزية ملتحمة، و4 عصعصية.',
     sourceLabel: 'Wikimedia Commons',
     sourceUrl: 'https://commons.wikimedia.org/wiki/File:Human_skeleton_back_en.svg',
+    imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Human_skeleton_back_en.svg?width=960',
     labels: [
       AnatomyLabel(ar: 'الفقرات الرقبية', en: 'Cervical vertebrae', note: 'C1–C7؛ الأولى الأطلس والثانية المحور.'),
       AnatomyLabel(ar: 'لوح الكتف', en: 'Scapula', note: 'عظم مثلّث يحمل الحفرة الحقانية لمفصل الكتف.'),
@@ -877,6 +900,7 @@ const List<AnatomyPlate> _builtInPlates = [
     clinicalNote: 'العضلة الدالية (Deltoid) والمستقيمة الوحشية للفخذ (Vastus lateralis) من أشهر مواقع الحقن العضلي.',
     sourceLabel: 'Wikimedia Commons',
     sourceUrl: 'https://commons.wikimedia.org/wiki/File:Muscles_anterior_labeled.png',
+    imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Muscles_anterior_labeled.png?width=960',
     labels: [
       AnatomyLabel(ar: 'العضلة القصية الترقوية الخشائية', en: 'Sternocleidomastoid', note: 'تدير الرأس وتثني العنق.'),
       AnatomyLabel(ar: 'العضلة الدالية', en: 'Deltoid', note: 'تبعّد الذراع وتغطي مفصل الكتف.'),
@@ -897,6 +921,7 @@ const List<AnatomyPlate> _builtInPlates = [
     clinicalNote: 'يساعد تتبع اتجاه الألياف العضلية على فهم ميكانيكية كل حركة وإصابات الشد والتمزق.',
     sourceLabel: 'Wikimedia Commons',
     sourceUrl: 'https://commons.wikimedia.org/wiki/File:Bougle,_Human_muscular_system,_anterior-ca.svg',
+    imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Bougle,_Human_muscular_system,_anterior-ca.svg?width=960',
     labels: [
       AnatomyLabel(ar: 'العضلة شبه المنحرفة', en: 'Trapezius', note: 'ترفع الكتفين وتثبّت لوح الكتف.'),
       AnatomyLabel(ar: 'العضلة الخياطية', en: 'Sartorius', note: 'أطول عضلة في جسم الإنسان.'),
@@ -915,6 +940,7 @@ const List<AnatomyPlate> _builtInPlates = [
     clinicalNote: 'البطين الأيسر يمتلك الجدار العضلي الأسمك لأنه يضخ الدم عبر الأبهر إلى كامل الجسم.',
     sourceLabel: 'OpenStax / Wikimedia',
     sourceUrl: 'https://commons.wikimedia.org/wiki/File:2008_Internal_Anatomy_of_the_HeartN.jpg',
+    imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/2008_Internal_Anatomy_of_the_HeartN.jpg?width=960',
     labels: [
       AnatomyLabel(ar: 'الأذين الأيمن', en: 'Right atrium', note: 'يستقبل الدم غير المؤكسج من الوريدين الأجوفين.'),
       AnatomyLabel(ar: 'الصمام مثلث الشرف', en: 'Tricuspid valve', note: 'يفصل بين الأذين الأيمن والبطين الأيمن.'),
@@ -936,6 +962,7 @@ const List<AnatomyPlate> _builtInPlates = [
     clinicalNote: 'انسداد الشريان التاجي الأمامي النازل (LAD) يسبّب الاحتشاء الأمامي الواسع في البطين الأيسر.',
     sourceLabel: 'OpenStax / Wikimedia',
     sourceUrl: 'https://commons.wikimedia.org/wiki/File:2005_Surface_Anatomy_of_the_Heart.jpg',
+    imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/2005_Surface_Anatomy_of_the_Heart.jpg?width=960',
     labels: [
       AnatomyLabel(ar: 'قمة القلب', en: 'Apex of heart', note: 'تتوضع في الورب الخامس الأيسر على خط منتصف الترقوة.'),
       AnatomyLabel(ar: 'قاعدة القلب', en: 'Base of heart', note: 'تتجه للأعلى والخلف واليمين.'),
@@ -955,6 +982,7 @@ const List<AnatomyPlate> _builtInPlates = [
     clinicalNote: 'القصبة الهوائية الرئيسية اليمنى أقصر وأوسع وأكثر عمودية، لذلك تشيع فيها حالات استنشاق الأجسام الأجنبية.',
     sourceLabel: 'OpenStax / Wikimedia',
     sourceUrl: 'https://commons.wikimedia.org/wiki/File:2301_Major_Respiratory_Organs.jpg',
+    imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/2301_Major_Respiratory_Organs.jpg?width=960',
     labels: [
       AnatomyLabel(ar: 'التجويف الأنفي', en: 'Nasal cavity', note: 'يرطّب ويدفئ الهواء الداخل وينقّيه.'),
       AnatomyLabel(ar: 'البلعوم', en: 'Pharynx', note: 'ممر مشترك بين الجهاز التنفسي والهضمي.'),
@@ -976,6 +1004,7 @@ const List<AnatomyPlate> _builtInPlates = [
     clinicalNote: 'يتوضّع الألم الأولي لالتهاب الزائدة الدودية حول السرة ثم ينتقل للربع السفلي الأيمن (نقطة ماكبيرني).',
     sourceLabel: 'Wikimedia Commons',
     sourceUrl: 'https://commons.wikimedia.org/wiki/File:Digestive_system_diagram_en.svg',
+    imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Digestive_system_diagram_en.svg?width=960',
     labels: [
       AnatomyLabel(ar: 'الغدد اللعابية', en: 'Salivary glands', note: 'النكفية وتحت الفك وتحت اللسان.'),
       AnatomyLabel(ar: 'المريء', en: 'Esophagus', note: 'أنبوب عضلي ينقل الطعام للمعدة بالحركة الدودية.'),
@@ -997,6 +1026,7 @@ const List<AnatomyPlate> _builtInPlates = [
     clinicalNote: 'استخدمها للمراجعة الذاتية: غطِّ المسمى العربي وحاول تسمية كل رقم من 1 إلى نهاية القناة.',
     sourceLabel: 'Wikimedia Commons',
     sourceUrl: 'https://commons.wikimedia.org/wiki/File:Digestive_system_diagram_numbered.svg',
+    imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Digestive_system_diagram_numbered.svg?width=960',
     labels: [
       AnatomyLabel(ar: 'جوف الفم والبلعوم', en: 'Oral cavity & Pharynx'),
       AnatomyLabel(ar: 'المريء والمعدة', en: 'Esophagus & Stomach'),
@@ -1017,6 +1047,7 @@ const List<AnatomyPlate> _builtInPlates = [
     clinicalNote: 'يمتد الحبل الشوكي عند البالغين حتى مستوى الفقرة القطنية الأولى والثانية (L1–L2)، لذا يُجرى البزل القطني أسفل هذا المستوى.',
     sourceLabel: 'OpenStax / Wikimedia',
     sourceUrl: 'https://commons.wikimedia.org/wiki/File:1201_Overview_of_Nervous_System.jpg',
+    imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/1201_Overview_of_Nervous_System.jpg?width=960',
     labels: [
       AnatomyLabel(ar: 'الدماغ', en: 'Brain', note: 'يشمل المخ والمخيخ وجذع الدماغ.'),
       AnatomyLabel(ar: 'الحبل الشوكي', en: 'Spinal cord', note: 'ينقل السيالات بين الدماغ وبقية الجسم.'),
@@ -1035,6 +1066,7 @@ const List<AnatomyPlate> _builtInPlates = [
     clinicalNote: 'تأذي الحصين (Hippocampus) يسبّب فقدان القدرة على تكوين ذكريات جديدة طويلة الأمد.',
     sourceLabel: 'OpenStax / Wikimedia',
     sourceUrl: 'https://commons.wikimedia.org/wiki/File:1511_The_Limbic_Lobe.svg',
+    imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/1511_The_Limbic_Lobe.svg?width=960',
     labels: [
       AnatomyLabel(ar: 'الحصين', en: 'Hippocampus', note: 'أساسي في تثبيت الذاكرة الحديثة.'),
       AnatomyLabel(ar: 'اللوزة الدماغية', en: 'Amygdala', note: 'معالجة الخوف والاستجابات العاطفية.'),
@@ -1053,6 +1085,7 @@ const List<AnatomyPlate> _builtInPlates = [
     clinicalNote: 'تقع الكلية اليمنى أخفض قليلاً من اليسرى بسبب وجود الفص الأيمن للكبد فوقها.',
     sourceLabel: 'Wikimedia Commons',
     sourceUrl: 'https://commons.wikimedia.org/wiki/File:Urinary_system.svg',
+    imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Urinary_system.svg?width=960',
     labels: [
       AnatomyLabel(ar: 'الكلية', en: 'Kidney', note: 'تضم نحو مليون نفرون لتصفية الدم وتكوين البول.'),
       AnatomyLabel(ar: 'الحويضة الكلوية', en: 'Renal pelvis', note: 'تجمع البول قبل انتقاله للحالب.'),
@@ -1074,6 +1107,7 @@ const List<AnatomyPlate> _builtInPlates = [
     clinicalNote: 'الغدة النخامية تُعدّ «الغدة القائدة» لأنها تنظّم عمل الدرقية والكظرية والغدد التناسلية.',
     sourceLabel: 'OpenStax / Wikimedia',
     sourceUrl: 'https://commons.wikimedia.org/wiki/File:Endocrine_English.svg',
+    imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Endocrine_English.svg?width=960',
     labels: [
       AnatomyLabel(ar: 'الغدة الصنوبرية', en: 'Pineal gland', note: 'تفرز الميلاتونين المنظّم لإيقاع النوم.'),
       AnatomyLabel(ar: 'الغدة النخامية', en: 'Pituitary gland', note: 'تقع في السرج التركي أسفل الوطاء.'),
@@ -1096,6 +1130,7 @@ const List<AnatomyPlate> _builtInPlates = [
     clinicalNote: 'الميناء (Enamel) هو أقسى نسيج في جسم الإنسان ولا يتجدّد ذاتياً عند النخر.',
     sourceLabel: 'Wikimedia Commons',
     sourceUrl: 'https://commons.wikimedia.org/wiki/File:Human_tooth_diagram-en.svg',
+    imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Human_tooth_diagram-en.svg?width=960',
     labels: [
       AnatomyLabel(ar: 'التاج', en: 'Crown', note: 'الجزء الظاهر فوق اللثة.'),
       AnatomyLabel(ar: 'الميناء', en: 'Enamel', note: 'الطبقة الخارجية الصلبة الواقية للتاج.'),

@@ -21,7 +21,7 @@ class AppColors {
 class AppConst {
   static const String footerCredit = 'تصميم وتطوير التطبيق من قبل فريق مختص';
   static const appName = 'مكتبتي';
-  static const appVersion = '8.0.0';
+  static const appVersion = '8.1.0';
   static const brandName = 'فريق من المختصين';
   static const footerText = 'تصميم وتطوير التطبيق من قبل فريق مختص';
   static const telegramUrl = 'https://t.me/librarynurs';
