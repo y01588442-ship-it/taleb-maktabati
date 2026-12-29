@@ -27,17 +27,23 @@ void main() async {
 
 Future<void> _initCloudInBackground(AppStore store) async {
   try {
-    await Firebase.initializeApp(
-      options: const FirebaseOptions(
-        apiKey: AppConst.firebaseApiKey,
-        authDomain: AppConst.firebaseAuthDomain,
-        projectId: AppConst.firebaseProjectId,
-        storageBucket: AppConst.firebaseStorageBucket,
-        messagingSenderId: AppConst.firebaseSenderId,
-        appId: AppConst.firebaseAppId,
-      ),
-    );
+    if (Firebase.apps.isEmpty) {
+      await Firebase.initializeApp(
+        options: const FirebaseOptions(
+          apiKey: AppConst.firebaseApiKey,
+          authDomain: AppConst.firebaseAuthDomain,
+          projectId: AppConst.firebaseProjectId,
+          storageBucket: AppConst.firebaseStorageBucket,
+          messagingSenderId: AppConst.firebaseSenderId,
+          appId: AppConst.firebaseAppId,
+        ),
+      );
+    }
+  } catch (_) {}
+  try {
     store.attachFirebase(FirebaseFirestore.instance);
+  } catch (_) {}
+  try {
     await AlertsService.init();
   } catch (_) {}
 }

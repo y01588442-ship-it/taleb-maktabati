@@ -340,15 +340,23 @@ class AppStore extends ChangeNotifier {
     return _subjectCache[subject.id] ?? _fallbackSubjectContent(subject);
   }
 
-  /// تفعيل كود الطالب مع ربطه بالجهاز
+  /// تفعيل كود الطالب مع ربطه بالجهاز (مع تهيئة احتياطية وإظهار السبب الحقيقي للخطأ)
   Future<String?> activateWithCode(String rawCode) async {
     final code = rawCode.trim().toUpperCase();
     if (code.length < 4) return 'يرجى إدخال كود تفعيل صحيح.';
-    final db = _db;
-    if (db == null) return 'لا يوجد اتصال بالإنترنت حالياً، حاول مرة أخرى.';
+    FirebaseFirestore? db = _db;
+    if (db == null) {
+      try {
+        db = FirebaseFirestore.instance;
+        _db = db;
+      } catch (_) {}
+    }
+    if (db == null) {
+      return 'تعذّرت تهيئة الاتصال بقاعدة البيانات، أعد تشغيل التطبيق وحاول مجدداً.';
+    }
     try {
       final ref = db.collection('activation_codes').doc(code);
-      final snap = await ref.get();
+      final snap = await ref.get().timeout(const Duration(seconds: 12));
       if (!snap.exists || snap.data() == null) {
         return 'كود التفعيل غير موجود، تحقق منه أو تواصل عبر @librarynurs.';
       }
@@ -370,8 +378,15 @@ class AppStore extends ChangeNotifier {
       await _prefs?.setBool('mk_activated', true);
       notifyListeners();
       return null;
-    } catch (_) {
-      return 'تعذّر التحقق من الكود حالياً، تأكد من الاتصال بالإنترنت.';
+    } catch (e) {
+      final msg = e.toString();
+      if (msg.contains('permission-denied')) {
+        return 'رفضت قاعدة البيانات الصلاحية (permission-denied) — تحقق من Firestore Rules.';
+      }
+      if (msg.contains('TimeoutException') || msg.contains('unavailable')) {
+        return 'تعذّر الوصول للسيرفر حالياً، تحقق من الاتصال أو جرّب VPN.';
+      }
+      return 'خطأ أثناء التفعيل: $msg';
     }
   }
 
