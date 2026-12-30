@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../models/app_models.dart';
 import '../../services/app_store.dart';
 import '../subject_detail_screen.dart';
@@ -375,6 +376,30 @@ class _FacultiesTabState extends State<FacultiesTab> {
                       ],
                     ),
                   ),
+                  if (s.pdfUrl.isNotEmpty) ...[
+                    const SizedBox(width: 6),
+                    TextButton.icon(
+                      style: TextButton.styleFrom(
+                        backgroundColor: AppColors.emeraldSoft,
+                        foregroundColor: AppColors.emeraldDark,
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                      onPressed: () async {
+                        final uri = Uri.tryParse(s.pdfUrl.trim());
+                        if (uri == null) return;
+                        try {
+                          final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+                          if (!ok) await launchUrl(uri, mode: LaunchMode.platformDefault);
+                        } catch (_) {}
+                      },
+                      icon: const Icon(Icons.picture_as_pdf_rounded, size: 14),
+                      label: const Text('تصفح مجاني', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900)),
+                    ),
+                  ],
+                  const SizedBox(width: 4),
                   const Icon(Icons.chevron_left_rounded, size: 18, color: AppColors.emerald),
                 ],
               ),

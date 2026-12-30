@@ -21,7 +21,7 @@ class AppColors {
 class AppConst {
   static const String footerCredit = 'تصميم وتطوير التطبيق من قبل فريق مختص';
   static const appName = 'مكتبتي';
-  static const appVersion = '8.3.3';
+  static const appVersion = '8.3.5';
   static const brandName = 'فريق من المختصين';
   static const footerText = 'تصميم وتطوير التطبيق من قبل فريق مختص';
   static const telegramUrl = 'https://t.me/librarynurs';
@@ -107,6 +107,7 @@ class SubjectItem {
   final String icon;
   final int lectureCount;
   final int quizCount;
+  final String pdfUrl;
 
   const SubjectItem({
     required this.id,
@@ -118,6 +119,7 @@ class SubjectItem {
     this.icon = '📘',
     this.lectureCount = 0,
     this.quizCount = 0,
+    this.pdfUrl = '',
   });
 
   factory SubjectItem.fromMap(Map<String, dynamic> m) {
@@ -138,6 +140,7 @@ class SubjectItem {
       icon: (m['icon'] ?? '📘').toString(),
       lectureCount: lectures,
       quizCount: quizzes,
+      pdfUrl: (m['pdfUrl'] ?? m['fileUrl'] ?? m['pdf'] ?? '').toString().trim(),
     );
   }
 }
