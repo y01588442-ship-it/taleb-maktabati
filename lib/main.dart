@@ -233,7 +233,7 @@ class _MaktabatiShellState extends State<MaktabatiShell> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('• إضافة زر «تصفح مجاني» لملف PDF بجانب كل مادة مرفوعة في الكليات.', style: TextStyle(fontSize: 13, height: 1.5, color: t.ink)),
+            Text('• دعم أكواد التفعيل المخصّصة حسب الفرع والسنة والفصل والمادة المحددة.', style: TextStyle(fontSize: 13, height: 1.5, color: t.ink)),
           ],
         ),
         actions: [

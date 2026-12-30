@@ -27,6 +27,11 @@ class AppStore extends ChangeNotifier {
   int selectedYear = 1;
   String activationCode = '';
   bool isActivated = false;
+  String codeFaculty = '';
+  int codeYear = 0;
+  int codeSemester = 0;
+  List<String> codeSubjectIds = [];
+  String codeScopeLabel = '';
   String deviceId = '';
   int xp = 120;
   int streakDays = 1;
@@ -135,6 +140,11 @@ class AppStore extends ChangeNotifier {
     selectedYear = _prefs?.getInt('mk_year') ?? 1;
     activationCode = _prefs?.getString('mk_code') ?? '';
     isActivated = _prefs?.getBool('mk_activated') ?? false;
+    codeFaculty = _prefs?.getString('mk_code_faculty') ?? '';
+    codeYear = _prefs?.getInt('mk_code_year') ?? 0;
+    codeSemester = _prefs?.getInt('mk_code_semester') ?? 0;
+    codeSubjectIds = _prefs?.getStringList('mk_code_subjects') ?? [];
+    codeScopeLabel = _prefs?.getString('mk_code_scope_label') ?? '';
     darkMode = _prefs?.getBool('mk_dark') ?? false;
     xp = _prefs?.getInt('mk_xp') ?? 120;
     streakDays = _prefs?.getInt('mk_streak') ?? 1;
@@ -374,10 +384,29 @@ class AppStore extends ChangeNotifier {
         'deviceId': deviceId,
         'activatedAt': DateTime.now().toIso8601String(),
       });
+      final rawFac = (d['faculty'] ?? '').toString().trim();
+      final cleanFac = (rawFac == 'عام' || rawFac == 'عام (كل الفروع)') ? '' : rawFac;
+      final cYear = int.tryParse((d['year'] ?? 0).toString()) ?? 0;
+      final cSem = int.tryParse((d['semester'] ?? 0).toString()) ?? 0;
+      final cSubs = (d['subjectIds'] is List)
+          ? (d['subjectIds'] as List).map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList()
+          : <String>[];
+      final cScope = (d['scopeLabel'] ?? '').toString().trim();
+
       activationCode = code;
       isActivated = true;
+      codeFaculty = cleanFac;
+      codeYear = cYear;
+      codeSemester = cSem;
+      codeSubjectIds = cSubs;
+      codeScopeLabel = cScope;
       await _prefs?.setString('mk_code', code);
       await _prefs?.setBool('mk_activated', true);
+      await _prefs?.setString('mk_code_faculty', cleanFac);
+      await _prefs?.setInt('mk_code_year', cYear);
+      await _prefs?.setInt('mk_code_semester', cSem);
+      await _prefs?.setStringList('mk_code_subjects', cSubs);
+      await _prefs?.setString('mk_code_scope_label', cScope);
       notifyListeners();
       return null;
     } catch (e) {
@@ -390,6 +419,18 @@ class AppStore extends ChangeNotifier {
       }
       return 'خطأ أثناء التفعيل: $msg';
     }
+  }
+
+  /// التحقق مما إذا كانت المادة مفتوحة ضمن نطاق كود التفعيل (الفرع / السنة / الفصل / المادة المحددة)
+  bool isSubjectUnlocked(SubjectItem s) {
+    if (!isActivated) return false;
+    if (codeSubjectIds.isNotEmpty) {
+      return codeSubjectIds.contains(s.id);
+    }
+    if (codeFaculty.isNotEmpty && s.faculty != codeFaculty) return false;
+    if (codeYear > 0 && s.year != codeYear) return false;
+    if (codeSemester > 0 && s.semester != codeSemester) return false;
+    return true;
   }
 
   Future<void> toggleDarkMode() async {

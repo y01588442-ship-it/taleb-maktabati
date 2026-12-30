@@ -525,7 +525,7 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
       animation: widget.store,
       builder: (_, __) {
         final t = widget.store.activeTheme;
-        final unlocked = widget.store.isActivated;
+        final unlocked = widget.store.isSubjectUnlocked(widget.subject);
         return DefaultTabController(
           length: 5,
           child: Scaffold(

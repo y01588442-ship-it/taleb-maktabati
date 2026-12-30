@@ -70,31 +70,31 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _openForgotPasswordDialog() async {
-    final idCtrl = TextEditingController(text: _loginIdCtrl.text.trim());
-    final noteCtrl = TextEditingController();
+    final initial = _loginIdCtrl.text.trim();
+    final emailCtrl = TextEditingController(text: initial.contains('@') ? initial : '');
     final t = widget.store.activeTheme;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
-          title: const Text('استعادة كلمة المرور', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+          title: const Text('استعادة كلمة المرور عبر البريد', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               const Text(
-                'أدخل رقم هاتفك أو معرّفك الجامعي، وسيتم إرسال طلب إعادة تعيين كلمة المرور إلى لوحة الإدارة فوراً.',
+                'أدخل بريدك الإلكتروني المسجّل في التطبيق، وسيصلك رابط مباشر لإعادة تعيين كلمة المرور فوراً (تفقّد البريد الوارد أو الرسائل غير المرغوب فيها Spam).',
                 style: TextStyle(fontSize: 12, height: 1.45),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               TextField(
-                controller: idCtrl,
-                decoration: const InputDecoration(labelText: 'رقم الهاتف أو المعرّف (مثال: NUR-1234)', border: OutlineInputBorder()),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: noteCtrl,
-                decoration: const InputDecoration(labelText: 'اسمك الثلاثي أو ملاحظة (اختياري)', border: OutlineInputBorder()),
+                controller: emailCtrl,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(
+                  labelText: 'البريد الإلكتروني',
+                  prefixIcon: Icon(Icons.email_rounded),
+                  border: OutlineInputBorder(),
+                ),
               ),
             ],
           ),
@@ -103,22 +103,22 @@ class _AuthScreenState extends State<AuthScreen> {
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: t.primaryDark, foregroundColor: t.accentLight),
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('إرسال الطلب'),
+              child: const Text('إرسال رابط الاستعادة'),
             ),
           ],
         ),
       ),
     );
     if (ok == true) {
-      final msg = idCtrl.text.contains('@')
-          ? (await widget.store.sendPasswordResetEmailLink(idCtrl.text) ?? '')
-          : await widget.store.requestPasswordReset(idCtrl.text, note: noteCtrl.text);
+      final email = emailCtrl.text.trim();
+      final msg = email.contains('@')
+          ? (await widget.store.sendPasswordResetEmailLink(email) ?? 'تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني.')
+          : 'يرجى إدخال بريد إلكتروني صحيح.';
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
       }
     }
-    idCtrl.dispose();
-    noteCtrl.dispose();
+    emailCtrl.dispose();
   }
 
   @override
