@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/app_models.dart';
@@ -20,6 +21,7 @@ class AppStore extends ChangeNotifier {
   String studentName = 'طالب مكتبتي';
   String studentId = '';
   String studentPhone = '';
+  String studentEmail = '';
   bool isLoggedIn = false;
   String selectedFaculty = 'كلية التمريض';
   int selectedYear = 1;
@@ -520,17 +522,42 @@ class AppStore extends ChangeNotifier {
     return '${h1.toRadixString(16).padLeft(8, '0')}${h2.toRadixString(16).padLeft(8, '0')}';
   }
 
+  String _authErrorAr(FirebaseAuthException e) {
+    switch (e.code) {
+      case 'invalid-email':
+        return 'صيغة البريد الإلكتروني غير صحيحة.';
+      case 'email-already-in-use':
+        return 'هذا البريد مسجّل مسبقاً — اختر تسجيل الدخول.';
+      case 'weak-password':
+        return 'كلمة المرور ضعيفة (استخدم 6 أحرف أو أرقام على الأقل).';
+      case 'user-not-found':
+        return 'لم يُعثر على حساب بهذا البريد الإلكتروني.';
+      case 'wrong-password':
+      case 'invalid-credential':
+        return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+      case 'network-request-failed':
+        return 'تحقق من اتصال الإنترنت ثم أعد المحاولة.';
+      default:
+        return e.message ?? 'تعذّرت المصادقة حالياً.';
+    }
+  }
+
   Future<String?> registerStudent({
     required String name,
+    required String email,
     required String phone,
     required String password,
     required String faculty,
     required int year,
   }) async {
     final cleanName = name.trim();
+    final cleanEmail = email.trim().toLowerCase();
     final cleanPhone = phone.trim();
     if (cleanName.split(RegExp(r'\s+')).length < 2) {
       return 'يرجى كتابة الاسم الثلاثي أو الثنائي النظامي.';
+    }
+    if (!cleanEmail.contains('@') || !cleanEmail.contains('.')) {
+      return 'يرجى إدخال بريد إلكتروني صحيح.';
     }
     if (cleanPhone.length < 7) {
       return 'يرجى إدخال رقم هاتف صحيح.';
@@ -538,8 +565,22 @@ class AppStore extends ChangeNotifier {
     if (password.trim().length < 6) {
       return 'كلمة المرور يجب أن تكون 6 أحرف أو أرقام على الأقل.';
     }
+    String authUid = deviceId;
+    try {
+      final cred = await FirebaseAuth.instance.createUserWithEmailAndPassword(
+        email: cleanEmail,
+        password: password.trim(),
+      );
+      authUid = cred.user?.uid ?? deviceId;
+    } on FirebaseAuthException catch (e) {
+      return _authErrorAr(e);
+    } catch (_) {
+      return 'تعذّر إنشاء الحساب حالياً — تحقق من اتصال الإنترنت.';
+    }
+
     final pwdHash = _hashPassword(password, cleanPhone);
     studentName = cleanName;
+    studentEmail = cleanEmail;
     studentPhone = cleanPhone;
     selectedFaculty = faculty;
     selectedYear = year;
@@ -549,6 +590,7 @@ class AppStore extends ChangeNotifier {
     }
     isLoggedIn = true;
     await _prefs?.setString('mk_name', studentName);
+    await _prefs?.setString('mk_email', studentEmail);
     await _prefs?.setString('mk_phone', studentPhone);
     await _prefs?.setString('mk_faculty', selectedFaculty);
     await _prefs?.setInt('mk_year', selectedYear);
@@ -559,9 +601,11 @@ class AppStore extends ChangeNotifier {
     final db = _db;
     if (db != null) {
       try {
-        await db.collection('student_profiles').doc(deviceId).set({
+        await db.collection('student_profiles').doc(authUid).set({
+          'uid': authUid,
           'studentId': studentId,
           'name': studentName,
+          'email': studentEmail,
           'phone': studentPhone,
           'faculty': selectedFaculty,
           'year': selectedYear,
@@ -576,10 +620,60 @@ class AppStore extends ChangeNotifier {
     return null;
   }
 
+  Future<String?> sendPasswordResetEmailLink(String email) async {
+    final clean = email.trim().toLowerCase();
+    if (!clean.contains('@')) return 'يرجى إدخال بريد إلكتروني صحيح.';
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: clean);
+      return 'تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني.';
+    } on FirebaseAuthException catch (e) {
+      return _authErrorAr(e);
+    } catch (_) {
+      return 'تعذّر إرسال الرابط حالياً.';
+    }
+  }
+
   Future<String?> loginStudent(String input, String password) async {
     final q = input.trim();
-    if (q.isEmpty) return 'يرجى إدخال رقم الهاتف أو المعرّف الجامعي.';
+    if (q.isEmpty) return 'يرجى إدخال البريد الإلكتروني أو رقم الهاتف أو المعرّف.';
     if (password.trim().length < 6) return 'يرجى إدخال كلمة المرور (6 أحرف على الأقل).';
+    // 1) دخول رسمي عبر Firebase Auth إذا كان الإدخال بريداً إلكترونياً
+    if (q.contains('@')) {
+      try {
+        final cred = await FirebaseAuth.instance.signInWithEmailAndPassword(
+          email: q.toLowerCase(),
+          password: password.trim(),
+        );
+        final uid = cred.user?.uid ?? '';
+        studentEmail = q.toLowerCase();
+        await _prefs?.setString('mk_email', studentEmail);
+        final db = _db;
+        if (db != null && uid.isNotEmpty) {
+          final doc = await db.collection('student_profiles').doc(uid).get();
+          final found = doc.data();
+          if (found != null) {
+            studentName = (found['name'] ?? studentName).toString();
+            studentPhone = (found['phone'] ?? studentPhone).toString();
+            selectedFaculty = (found['faculty'] ?? selectedFaculty).toString();
+            selectedYear = int.tryParse((found['year'] ?? selectedYear).toString()) ?? selectedYear;
+            studentId = (found['studentId'] ?? studentId).toString();
+          }
+        }
+        isLoggedIn = true;
+        await _prefs?.setString('mk_name', studentName);
+        await _prefs?.setString('mk_phone', studentPhone);
+        await _prefs?.setString('mk_faculty', selectedFaculty);
+        await _prefs?.setInt('mk_year', selectedYear);
+        await _prefs?.setString('mk_student_id', studentId);
+        await _prefs?.setBool('mk_logged_in', true);
+        notifyListeners();
+        return null;
+      } on FirebaseAuthException catch (e) {
+        return _authErrorAr(e);
+      } catch (_) {
+        return 'تعذّر تسجيل الدخول حالياً. تأكد من اتصالك بالإنترنت.';
+      }
+    }
     final db = _db;
     if (db == null) {
       return 'يلزم الاتصال بالإنترنت لاسترجاع حسابك السابق.';

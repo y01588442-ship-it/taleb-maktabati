@@ -3,6 +3,7 @@ import '../../models/app_models.dart';
 import '../../services/app_store.dart';
 import '../subject_detail_screen.dart';
 import '../branch_tools_screen.dart';
+import '../exam_center_screens.dart';
 
 class FacultiesTab extends StatefulWidget {
   final AppStore store;
@@ -256,6 +257,62 @@ class _FacultiesTabState extends State<FacultiesTab> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        // واجهة العلامات الامتحانية الخاصة بهذه السنة (نظري وعملي)
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          decoration: BoxDecoration(
+                            color: AppColors.emeraldSoft,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: AppColors.emerald.withOpacity(0.45)),
+                          ),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(16),
+                            onTap: () {
+                              final yearNames = {
+                                1: 'السنة الأولى',
+                                2: 'السنة الثانية',
+                                3: 'السنة الثالثة',
+                                4: 'السنة الرابعة',
+                                5: 'السنة الخامسة',
+                                6: 'السنة السادسة',
+                              };
+                              final label = yearNames[y] ?? 'السنة $y';
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => YearGradesScreen(
+                                    store: widget.store,
+                                    faculty: faculty,
+                                    year: label,
+                                    allGrades: const [],
+                                    autoFetch: true,
+                                  ),
+                                ),
+                              );
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.grading_rounded, color: AppColors.emeraldDark, size: 22),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text('العلامات الامتحانية — السنة $y',
+                                            style: const TextStyle(color: AppColors.emeraldDark, fontSize: 13, fontWeight: FontWeight.w900)),
+                                        const Text('واجهة مقسّمة إلى تبويبين: نظري وعملي',
+                                            style: TextStyle(color: AppColors.muted, fontSize: 11)),
+                                      ],
+                                    ),
+                                  ),
+                                  const Icon(Icons.chevron_left_rounded, color: AppColors.emeraldDark),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
                         _semesterHeader('الفصل الأول', sem1.length),
                         const SizedBox(height: 6),
                         if (sem1.isEmpty)

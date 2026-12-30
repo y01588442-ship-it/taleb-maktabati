@@ -594,9 +594,10 @@ class _AnatomyPlateDetailScreen extends StatelessWidget {
                 clipBehavior: Clip.antiAlias,
                 child: Column(
                   children: [
-                    SizedBox(
+                    Container(
                       height: 270,
                       width: double.infinity,
+                      color: Colors.white,
                       child: InteractiveViewer(
                         minScale: 1.0,
                         maxScale: 4.0,

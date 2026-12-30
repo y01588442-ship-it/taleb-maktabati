@@ -231,11 +231,7 @@ class _MaktabatiShellState extends State<MaktabatiShell> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('• قسم جديد: الأطلس والرسوم التشريحية (9 أجهزة جسمية) بمسميات عربية وإنجليزية وتكبير حتى 4×.', style: TextStyle(fontSize: 12.5, height: 1.5, color: t.ink)),
-            const SizedBox(height: 6),
-            Text('• استعادة كافة أدوات الفروع التفاعلية مع المخطط السني الكامل لكلية طب الأسنان.', style: TextStyle(fontSize: 12.5, height: 1.5, color: t.ink)),
-            const SizedBox(height: 6),
-            Text('• إصلاح زر أدوية الطوارئ (513 دواء) وإصلاح عرض الروابط وتفعيل الأكواد.', style: TextStyle(fontSize: 12.5, height: 1.5, color: t.ink)),
+            Text('• إضافة قسم علامات الامتحانات مخصّص لكل فرع على سنواته (نظري وعملي).', style: TextStyle(fontSize: 13, height: 1.5, color: t.ink)),
           ],
         ),
         actions: [

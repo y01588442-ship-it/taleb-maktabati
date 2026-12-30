@@ -19,6 +19,7 @@ class _AuthScreenState extends State<AuthScreen> {
   String? _error;
 
   final _nameCtrl = TextEditingController();
+  final _emailCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
   final _loginIdCtrl = TextEditingController();
   final _pwdCtrl = TextEditingController();
@@ -36,6 +37,7 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   void dispose() {
     _nameCtrl.dispose();
+    _emailCtrl.dispose();
     _phoneCtrl.dispose();
     _loginIdCtrl.dispose();
     _pwdCtrl.dispose();
@@ -53,6 +55,7 @@ class _AuthScreenState extends State<AuthScreen> {
     } else {
       err = await widget.store.registerStudent(
         name: _nameCtrl.text.trim(),
+        email: _emailCtrl.text.trim(),
         phone: _phoneCtrl.text.trim(),
         password: _pwdCtrl.text,
         faculty: _faculty,
@@ -107,7 +110,9 @@ class _AuthScreenState extends State<AuthScreen> {
       ),
     );
     if (ok == true) {
-      final msg = await widget.store.requestPasswordReset(idCtrl.text, note: noteCtrl.text);
+      final msg = idCtrl.text.contains('@')
+          ? (await widget.store.sendPasswordResetEmailLink(idCtrl.text) ?? '')
+          : await widget.store.requestPasswordReset(idCtrl.text, note: noteCtrl.text);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
       }
@@ -202,6 +207,12 @@ class _AuthScreenState extends State<AuthScreen> {
                             ),
                             const SizedBox(height: 12),
                             TextField(
+                              controller: _emailCtrl,
+                              keyboardType: TextInputType.emailAddress,
+                              decoration: _dec(t, 'البريد الإلكتروني الرسمي', Icons.email_rounded),
+                            ),
+                            const SizedBox(height: 12),
+                            TextField(
                               controller: _phoneCtrl,
                               keyboardType: TextInputType.phone,
                               decoration: _dec(t, 'رقم الهاتف', Icons.phone_rounded),
@@ -227,7 +238,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           ] else ...[
                             TextField(
                               controller: _loginIdCtrl,
-                              decoration: _dec(t, 'رقم الهاتف أو المعرّف الجامعي (مثال: NUR-1234)', Icons.badge_rounded),
+                              decoration: _dec(t, 'البريد الإلكتروني أو رقم الهاتف أو المعرّف', Icons.email_rounded),
                             ),
                             const SizedBox(height: 8),
                             Text(

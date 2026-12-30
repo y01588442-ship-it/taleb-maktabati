@@ -6,6 +6,7 @@ import 'branch_tools_screen.dart';
 import 'medical_reference_screen.dart';
 import 'medical_ai_screen.dart';
 import 'anatomical_atlas_screen.dart';
+import 'exam_center_screens.dart';
 
 /// قسم الأدوات العامة: يجمع كل أدوات جميع الأفرع مرتّبة ومصنّفة في مكان واحد أنيق.
 class AllToolsScreen extends StatelessWidget {
@@ -207,6 +208,33 @@ class AllToolsScreen extends StatelessWidget {
                 ),
               ),
             ),
+            const SizedBox(height: 12),
+            // النماذج الامتحانية + أسئلة السنوات السابقة + العلامات الامتحانية
+            _catHeader(t, 'الاختبارات والسنوات السابقة والعلامات', Icons.assignment_rounded, const Color(0xFF2563EB)),
+            const SizedBox(height: 8),
+            _toolGrid([
+              _ToolCardData(
+                title: 'النماذج الامتحانية (A–D)',
+                sub: '4 نماذج × 50 سؤال مع الحل',
+                icon: Icons.quiz_rounded,
+                color: const Color(0xFF2563EB),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ExamModelsScreen(store: store))),
+              ),
+              _ToolCardData(
+                title: 'أسئلة السنوات السابقة',
+                sub: 'ملفات PDF لكل الكليات',
+                icon: Icons.picture_as_pdf_rounded,
+                color: const Color(0xFFDC2626),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PastPapersScreen(store: store))),
+              ),
+              _ToolCardData(
+                title: 'العلامات الامتحانية',
+                sub: 'واجهتين: نظري وعملي',
+                icon: Icons.grading_rounded,
+                color: const Color(0xFF047857),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ExamGradesScreen(store: store))),
+              ),
+            ], t),
             const SizedBox(height: 18),
 
             // 2. أدوات كلية التمريض والعلوم الطبية
